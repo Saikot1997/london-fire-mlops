@@ -43,25 +43,26 @@ def create_tables(conn):
             );
 
             CREATE TABLE moviegenres (
-                movieId INTEGER,
-                genreId INTEGER,
+                movieId INTEGER NOT NULL,
+                genreId INTEGER NOT NULL,
                 PRIMARY KEY (movieId, genreId),
                 FOREIGN KEY (movieId) REFERENCES movies(movieId) ON DELETE CASCADE,
                 FOREIGN KEY (genreId) REFERENCES genres(genreId) ON DELETE CASCADE
             );
 
             CREATE TABLE ratings (
-                userId INTEGER,
-                movieId INTEGER,
-                rating REAL,
+                userId INTEGER NOT NULL,
+                movieId INTEGER NOT NULL,
+                rating REAL NOT NULL,
                 timestamp INTEGER,
+                PRIMARY KEY (userId, movieId),
                 FOREIGN KEY (movieId) REFERENCES movies(movieId)
             );
 
             CREATE TABLE tags (
                 userId INTEGER,
-                movieId INTEGER,
-                tag TEXT,
+                movieId INTEGER NOT NULL,
+                tag TEXT NOT NULL,
                 timestamp INTEGER,
                 FOREIGN KEY (movieId) REFERENCES movies(movieId)
             );

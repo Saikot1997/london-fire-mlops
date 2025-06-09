@@ -32,52 +32,58 @@ def create_tables(conn):
     with conn.cursor() as cur:
         print("Dropping existing tables (if any)...")
         cur.execute("""
-        DROP TABLE IF EXISTS moviegenres;
-        DROP TABLE IF EXISTS ratings;
-        DROP TABLE IF EXISTS tags;
-        DROP TABLE IF EXISTS links;
-        DROP TABLE IF EXISTS genres;
-        DROP TABLE IF EXISTS movies;
+            DROP TABLE IF EXISTS moviegenres CASCADE;
+            DROP TABLE IF EXISTS ratings CASCADE;
+            DROP TABLE IF EXISTS tags CASCADE;
+            DROP TABLE IF EXISTS links CASCADE;
+            DROP TABLE IF EXISTS genres CASCADE;
+            DROP TABLE IF EXISTS movies CASCADE;
         """)
 
         print("Creating new schema...")
         cur.execute("""
-        CREATE TABLE movies (
-            movieId BIGINT PRIMARY KEY,
-            title TEXT NOT NULL,
-            year INT
-        );
+                CREATE TABLE movies (
+                movieId INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                year INTEGER
+            );
 
-        CREATE TABLE genres (
-            genreId SERIAL PRIMARY KEY,
-            name TEXT UNIQUE NOT NULL
-        );
+            CREATE TABLE genres (
+                genreId SERIAL PRIMARY KEY,
+                name TEXT UNIQUE NOT NULL
+            );
 
-        CREATE TABLE moviegenres (
-            movieId INT REFERENCES movies(movieId) ON DELETE CASCADE,
-            genreId INT REFERENCES genres(genreId) ON DELETE CASCADE,
-            PRIMARY KEY (movieId, genreId)
-        );
+            CREATE TABLE movieGenres (
+                movieId INTEGER NOT NULL,
+                genreId INTEGER NOT NULL,
+                PRIMARY KEY (movieId, genreId),
+                FOREIGN KEY (movieId) REFERENCES movies(movieId) ON DELETE CASCADE,
+                FOREIGN KEY (genreId) REFERENCES genres(genreId) ON DELETE CASCADE
+            );
 
-        CREATE TABLE ratings (
-            userId INT,
-            movieId INT REFERENCES movies(movieId),
-            rating FLOAT,
-            timestamp BIGINT
-        );
+            CREATE TABLE ratings (
+                userId INTEGER NOT NULL,
+                movieId INTEGER NOT NULL,
+                rating DOUBLE PRECISION NOT NULL,
+                timestamp BIGINT,
+                PRIMARY KEY (userId, movieId),
+                FOREIGN KEY (movieId) REFERENCES movies(movieId)
+            );
 
-        CREATE TABLE tags (
-            userId INT,
-            movieId INT REFERENCES movies(movieId),
-            tag TEXT,
-            timestamp BIGINT
-        );
+            CREATE TABLE tags (
+                userId INTEGER,
+                movieId INTEGER NOT NULL,
+                tag TEXT NOT NULL,
+                timestamp BIGINT,
+                FOREIGN KEY (movieId) REFERENCES movies(movieId)
+            );
 
-        CREATE TABLE links (
-            movieId INT PRIMARY KEY REFERENCES movies(movieId),
-            imdbId TEXT,
-            tmdbId INT
-        );
+            CREATE TABLE links (
+                movieId INTEGER PRIMARY KEY,
+                imdbId TEXT,
+                tmdbId INTEGER,
+                FOREIGN KEY (movieId) REFERENCES movies(movieId)
+            );
         """)
 
         conn.commit()
@@ -85,7 +91,7 @@ def create_tables(conn):
         
 
 def insert_genres_and_get_map(conn, genre_series):
-    """Insert unique genres into the genres table and return a {genre_name: genre_id} map"""
+    """Insert unique genres into the genres table and return a {genreName: genreId} map"""
     unique_genres = pd.DataFrame({'name': genre_series.unique()})
     with conn.cursor() as cur:
         for genre in unique_genres['name']:
@@ -185,7 +191,7 @@ def process_links_chunk(conn, chunk):
 
 def main():
     print("Connecting to database ...")
-    conn = connect_db()
+    
     with connect_db() as conn:
         create_tables(conn)
                 
