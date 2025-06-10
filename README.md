@@ -52,9 +52,8 @@ Project Organization
 
 ## Database structure v1:
 
-![movies DB drawio(3)](https://github.com/user-attachments/assets/7879cdfa-4bad-48ba-99e4-c668ea17afef)
+![movies DB drawio(4)](https://github.com/user-attachments/assets/3ad997e6-d1af-41e1-8bfd-0a39ee9bc85f)
 
 --------
 
 <p><small>Project based on the <a target="_blank" href="https://drivendata.github.io/cookiecutter-data-science/">cookiecutter data science project template</a>. #cookiecutterdatascience</small></p>
-
