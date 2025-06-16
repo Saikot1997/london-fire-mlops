@@ -5,6 +5,7 @@ from psycopg2.extras import execute_values
 from pathlib import Path
 from dotenv import load_dotenv
 import os
+import bcrypt
 
 CHUNKSIZE = 10_000
 
@@ -34,6 +35,7 @@ def create_tables(conn):
         cur.execute("""
             DROP TABLE IF EXISTS moviegenres CASCADE;
             DROP TABLE IF EXISTS ratings CASCADE;
+            DROP TABLE IF EXISTS users CASCADE;
             DROP TABLE IF EXISTS tags CASCADE;
             DROP TABLE IF EXISTS links CASCADE;
             DROP TABLE IF EXISTS genres CASCADE;
@@ -59,6 +61,12 @@ def create_tables(conn):
                 PRIMARY KEY (movieId, genreId),
                 FOREIGN KEY (movieId) REFERENCES movies(movieId) ON DELETE CASCADE,
                 FOREIGN KEY (genreId) REFERENCES genres(genreId) ON DELETE CASCADE
+            );
+            
+            CREATE TABLE users (
+                userId SERIAL PRIMARY KEY,
+                username TEXT,
+                password TEXT
             );
 
             CREATE TABLE ratings (
@@ -150,6 +158,19 @@ def process_movie_chunk(conn, chunk):
     insert_moviegenres(conn, exploded, genre_map)
 
 
+def process_users_chunk(conn, chunk):
+    rows = [
+        (int(row[0]), "", "")
+        for row in chunk.itertuples(index=False)
+    ]
+    with conn.cursor() as cur:
+        execute_values(cur, """
+            INSERT INTO users (userId, username, password) VALUES %s
+            ON CONFLICT DO NOTHING;
+        """, rows)
+    conn.commit()
+    
+    
 def process_tags_chunk(conn, chunk):
     rows = [
         (int(uid), int(mid), str(tag), int(ts))
@@ -189,6 +210,35 @@ def process_links_chunk(conn, chunk):
     conn.commit()
 
 
+def resync_userid(conn):
+    # for setting it to largest id: SELECT setval('users_userid_seq', (SELECT MAX(userid) FROM users));
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT setval(
+            'users_userid_seq',
+            10000
+            );
+        """)
+
+
+def hash_pw(pw):
+    return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def add_test_users(conn):
+    users = [{'username': 'user1', 
+             'password': 'pw1'}]
+    rows = [
+        (user['username'], hash_pw(user['password']))
+        for user in users
+    ]
+    with conn.cursor() as cur:
+        execute_values(cur, """
+            INSERT INTO users (username, password) VALUES %s;
+        """, rows)
+    print(f"added test user(s) {users}")
+    
+
 def main():
     print("Connecting to database ...")
     
@@ -196,28 +246,35 @@ def main():
         create_tables(conn)
                 
         movies_csv = DATA_PATH / "movies.csv"
+        ratings_csv = DATA_PATH / "ratings.csv"
+        tags_csv = DATA_PATH / "tags.csv"
+        links_csv = DATA_PATH / "links.csv"
+        
         print(f"Populating DB with data from {movies_csv}")
         for chunk in pd.read_csv(movies_csv, chunksize=CHUNKSIZE):
             process_movie_chunk(conn, chunk)
         print("Done loading movies and genres.")
         
-        ratings_csv = DATA_PATH / "ratings.csv"
         print(f"Populating DB with data from {ratings_csv}")
         for chunk in pd.read_csv(ratings_csv, chunksize=CHUNKSIZE):
             process_ratings_chunk(conn, chunk)
+            process_users_chunk(conn, chunk)
         print("Done loading ratings.")
-
-        tags_csv = DATA_PATH / "tags.csv"
+        
         print(f"Populating DB with data from {tags_csv}")
         for chunk in pd.read_csv(tags_csv, chunksize=CHUNKSIZE):
             process_tags_chunk(conn, chunk)
+            process_users_chunk(conn, chunk)
         print("Done loading tags.")
-
-        links_csv = DATA_PATH / "links.csv"
+        
         print(f"Populating DB with data from {links_csv}")
         for chunk in pd.read_csv(links_csv, chunksize=CHUNKSIZE):
             process_links_chunk(conn, chunk)
         print("Done loading links.")
+        
+        resync_userid(conn)
+        
+        add_test_users(conn)
 
 
 if __name__ == "__main__":
