@@ -150,6 +150,16 @@ def handle_rating_change(movie_id, rating, idx):
 def reset_search():
     st.session_state["search_query"] = ""
     
+def get_user_rating(user_id, movie_id):
+    with connect_db() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT rating FROM ratings WHERE userid = %s AND movieid = %s",
+                (user_id, movie_id)
+            )
+            result = cur.fetchone()
+            return result[0] if result else None
+        
 # ========== Session State ==========
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
@@ -275,10 +285,10 @@ else:
                 rating = feedback + 1 if feedback else None
                 
                 # Your rating (if any)
-                current_rating = st.session_state.ratings.get(movie["movieid"], 0)
+                current_rating = get_user_rating(st.session_state.userid, movie["movieid"])
                 if current_rating:
                     st.markdown(f"Your Rating: 🌟 {current_rating}/5")
-
+                    
                 if (rating is not None) and (rating != current_rating):
                     st.session_state.ratings[movie["movieid"]] = rating
 
