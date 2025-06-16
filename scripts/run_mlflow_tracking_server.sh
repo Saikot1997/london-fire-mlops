@@ -1,3 +1,5 @@
+#!/bin/bash
+
 PWD=$(pwd)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MLRUN_DIR="$SCRIPT_DIR/../mlruns"
