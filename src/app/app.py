@@ -11,6 +11,10 @@ from dotenv import load_dotenv
 from psycopg2 import IntegrityError, errorcodes
 import bcrypt
 import time
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.models.predict_cf import recommend
 
 # ========== Load Environment Variables ==========
 load_dotenv()
@@ -18,6 +22,8 @@ load_dotenv()
 # ========== Streamlit Config ==========
 st.set_page_config(page_title="Movie Recommender", layout="wide")
 N_MOVIES_VOTE = 5
+N_ROWS_RECOMMEND = 2
+N_COLS_RECOMMEND = 5  # Total recommendations = N_ROWS_RECOMMEND * N_COLS_RECOMMEND
 
 # ========== Database Config ==========
 DB_CONFIG = dict(
@@ -48,19 +54,44 @@ def get_movies_with_tmdb_ids(n=1000):
         df = pd.read_sql(query, conn, params=(n,))
         return df
 
+def get_movie_info_by_ids(movie_ids):
+    movie_ids = [int(mid) for mid in movie_ids]
+    with connect_db() as conn:
+        query = """
+            SELECT m.movieid, m.title, m.year, l.tmdbid
+            FROM movies m
+            JOIN links l ON m.movieid = l.movieid
+            WHERE m.movieid = ANY(%s)
+        """
+        return pd.read_sql(query, conn, params=(movie_ids,))
+    
 @st.cache_data(show_spinner=False)
 def get_tmdb_movie_info(tmdb_id):
     url = f"https://api.themoviedb.org/3/movie/{tmdb_id}"
     params = {"api_key": TMDB_API_KEY}
-    response = requests.get(url, params=params)
-    if response.status_code == 200:
+    
+    try:
+        response = requests.get(url, params=params, timeout=5)
+        response.raise_for_status()
         data = response.json()
+        
+        poster_path = data.get("poster_path")
+        vote_average = data.get("vote_average")
+        vote_count = data.get("vote_count")
+
         return {
-            "poster_url": f"https://image.tmdb.org/t/p/w500{data.get('poster_path')}" if data.get("poster_path") else None,
-            "vote_average": data.get("vote_average"),
-            "vote_count": data.get("vote_count")
+            "poster_url": f"https://image.tmdb.org/t/p/w500{poster_path}" if poster_path else None,
+            "vote_average": vote_average,
+            "vote_count": vote_count
         }
-    return None
+    except Exception as e:
+        # Optional: log or display an error once
+        # st.warning("TMDb API request failed.")
+        return {
+            "poster_url": None,
+            "vote_average": None,
+            "vote_count": None
+        }
 
 def user_exists(username: str) -> bool:
     with connect_db() as conn:
@@ -136,16 +167,20 @@ def handle_rating_change(movie_id, rating, idx):
             rating=rating
         )
 
+    # Replace movie logic
     rated_ids = set(st.session_state.ratings.keys())
     already_shown_ids = {m["movieid"] for m in st.session_state.movie_choices}
     excluded_ids = rated_ids.union(already_shown_ids)
     fresh_pool = [m for m in st.session_state.movie_pool if m["movieid"] not in excluded_ids]
 
     if fresh_pool:
-        new_movie = random.choice(fresh_pool)
-        st.session_state.movie_choices[idx] = new_movie
+        st.session_state.movie_choices[idx] = random.choice(fresh_pool)
 
     st.rerun()
+
+def refresh_recommendations():
+    if "userid" in st.session_state:
+        st.session_state.recommendations = recommend(st.session_state.userid, N_ROWS_RECOMMEND*N_COLS_RECOMMEND)
 
 def reset_search():
     st.session_state["search_query"] = ""
@@ -171,7 +206,9 @@ if "movie_pool" not in st.session_state:
     st.session_state.movie_pool = get_movies_with_tmdb_ids(n=1000).to_dict("records")
 if "movie_choices" not in st.session_state:
     st.session_state.movie_choices = random.sample(st.session_state.movie_pool, k=N_MOVIES_VOTE)
-
+if "recommendations" not in st.session_state:
+    st.session_state.recommendations = []
+    
 # ========== Login ==========
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
@@ -192,6 +229,7 @@ if not st.session_state.logged_in:
                 st.session_state.logged_in = True
                 st.session_state.username = login_username
                 st.success(f"Welcome back, {login_username}!")
+                refresh_recommendations()
                 st.rerun()
 
     with register_tab:
@@ -210,6 +248,7 @@ if not st.session_state.logged_in:
                     st.session_state.logged_in = True
                     st.session_state.username = reg_username
                     st.success(f"Welcome, {reg_username}!")
+                    refresh_recommendations()
                     st.rerun()
 
     st.stop()  # prevent the rest of the app from running
@@ -264,11 +303,11 @@ else:
                     unsafe_allow_html=True
                 )
                 tmdb_movie_info = get_tmdb_movie_info(movie["tmdbid"])
-                poster_url = tmdb_movie_info["poster_url"]
+                poster_url = tmdb_movie_info.get("poster_url")
                 if poster_url:
                     st.image(poster_url, use_container_width=True)
                 else:
-                    st.text("(No poster found)")
+                    st.image("https://media.istockphoto.com/id/1068817444/photo/cool-placeholder-for-your-picture-no-movie-screen-35mm-film-strip.jpg?s=612x612&w=0&k=20&c=azLkwvgK176IgGrrajTL92UdzeDqA2TWsyaUb_iGwZU=", use_container_width=True)
 
                 # TMDb rating
                 rating_val = tmdb_movie_info.get("vote_average")
@@ -279,7 +318,7 @@ else:
                 st.markdown("<div style='height:20px'></div>", unsafe_allow_html=True)
                 st.markdown("<div style='flex-grow:1'></div>", unsafe_allow_html=True)
 
-                # Rating slider
+                # Rating element
                 rating_key = f"rating_{movie['movieid']}"
                 feedback = st.feedback("stars", key=f"fb_{movie['movieid']}")
                 rating = feedback + 1 if feedback else None
@@ -299,6 +338,9 @@ else:
                             rating=rating
                         )
 
+                        # Refresh recommendations after rating
+                        refresh_recommendations()
+                        
                     rated_ids = set(st.session_state.ratings.keys())
                     already_shown_ids = {m["movieid"] for m in st.session_state.movie_choices}
                     excluded_ids = rated_ids.union(already_shown_ids)
@@ -344,28 +386,57 @@ else:
         )
     else:
         st.info("You haven't rated any movies yet.")
+                  
+    
+    # --- Collaborative Filtering Recommendations ---
+    if st.session_state.recommendations:
+        st.markdown("---")
+        st.subheader("🎯 Recommended for you")
 
+        rec_ids = [int(mid) for mid in st.session_state.recommendations]
+        with connect_db() as conn:
+            query = """
+                SELECT m.movieid, m.title, m.year, l.tmdbid
+                FROM movies m
+                JOIN links l ON m.movieid = l.movieid
+                WHERE m.movieid = ANY(%s)
+            """
+            df_rec = pd.read_sql(query, conn, params=(rec_ids,))
 
-    # THIS IS SOME TESTING WITH BUTTONS FOR DELETION AND REDOING RATING INSTEAD OF THE DF TABLE DISPLAY ABOVE
-    # if not df_all_ratings.empty:
-    #     df_all_ratings.columns = [col.lower() for col in df_all_ratings.columns]
-    #     df_all_ratings["timestamp"] = pd.to_datetime(df_all_ratings["timestamp"], unit="s")
+        for row_start in range(0, len(df_rec), N_COLS_RECOMMEND):
+            cols = st.columns(N_COLS_RECOMMEND)
+            for idx, (_, movie) in enumerate(df_rec.iloc[row_start:row_start + N_COLS_RECOMMEND].iterrows()):
+                with cols[idx]:
+                    with st.container():
+                        st.markdown(
+                            f"<div style='height: 80px; overflow: hidden; font-weight: bold'>{movie['title']} ({movie['year']})</div>",
+                            unsafe_allow_html=True
+                        )
 
-    #     with st.container():
-    #         for idx, row in df_all_ratings.iterrows():
-    #             col1, col2, col3, col4, col5 = st.columns([3, 1, 2, 2, 1])
-    #             col1.write(row["title"])
-    #             col2.write(str(row["year"]))
+                        info = get_tmdb_movie_info(movie["tmdbid"])
+                        if info and info["poster_url"]:
+                            st.image(info["poster_url"], use_container_width=True)
+                        else:
+                            st.image("https://media.istockphoto.com/id/1068817444/photo/cool-placeholder-for-your-picture-no-movie-screen-35mm-film-strip.jpg?s=612x612&w=0&k=20&c=azLkwvgK176IgGrrajTL92UdzeDqA2TWsyaUb_iGwZU=", use_container_width=True)
 
-    #             # Set default selection to current rating - 1 (feedback is 0-indexed)
-    #             col3.feedback(
-    #                 "stars",
-    #                 key=f"rate_table_{row['movieid']}",
-    #                 on_change=lambda r=row["rating"], m=row["movieid"]: handle_rating_change(m, r, -1)
-    #             )
+                        if info and info["vote_average"]:
+                            st.markdown(f"TMDb Rating: ⭐ {info['vote_average']:.1f}/10")
 
-    #             col4.write(row["timestamp"].strftime("%Y-%m-%d"))
-    #             if col5.button("🗑️", key=f"delete_{idx}"):
-    #                 delete_rating(st.session_state.userid, int(row["movieid"]))
-    # else:
-    #     st.info("You haven't rated any movies yet.")
+                        # Existing rating
+                        current_rating = get_user_rating(st.session_state.userid, movie["movieid"])
+                        if current_rating:
+                            st.markdown(f"Your Rating: 🌟 {current_rating}/5")
+
+                        # Feedback input
+                        feedback = st.feedback("stars", key=f"rec_fb_{movie['movieid']}")
+                        rating = feedback + 1 if feedback is not None else None
+
+                        if (rating is not None) and (rating != current_rating):
+                            st.session_state.ratings[movie["movieid"]] = rating
+                            insert_rating(
+                                user_id=st.session_state.userid,
+                                movie_id=movie["movieid"],
+                                rating=rating
+                            )
+                            st.session_state.recommendations = recommend(st.session_state.userid, N_ROWS_RECOMMEND * N_COLS_RECOMMEND)
+                            st.rerun()
