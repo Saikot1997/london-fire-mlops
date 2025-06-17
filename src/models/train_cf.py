@@ -4,6 +4,9 @@ import numpy as np
 from scipy.sparse import coo_matrix
 import implicit
 from implicit.evaluation import train_test_split
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[2]))
 # from implicit.evaluation import precision_at_k, mean_average_precision_at_k
 from src.models.workarounds import precision_at_k, mean_average_precision_at_k
 import pickle

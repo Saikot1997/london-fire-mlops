@@ -7,6 +7,9 @@ import pandas as pd
 import psycopg2
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.models.train_cf import train_cf
 
 load_dotenv()
@@ -49,12 +52,15 @@ def create_sparse_user_vector(internal_ratings, num_items):
     return csr_matrix(row)
 
 
-def recommend(user_id=43, n_movies=5):
+def recommend_als(user_id=43, n_movies=5):
     # return [i for i in range(1,n_movies+1)]
     project_dir = Path(__file__).resolve().parents[2]
     models_path = os.path.join(project_dir, "models")
-
-    with open(os.path.join(models_path, "cf_als_model_bundle.pkl"), "rb") as f:
+    model_file = os.path.join(models_path, "cf_als_model_bundle.pkl")
+    if not os.path.exists(model_file):
+        train_cf()
+    
+    with open(model_file, "rb") as f:
         bundle = pickle.load(f)
 
     model = bundle["model"]
@@ -94,7 +100,7 @@ def recommend(user_id=43, n_movies=5):
     # recommended_movie_ids = [reverse_movie_map[i] for i, _ in recommendations]
     recommended_movie_ids = [int(reverse_movie_map[i]) for i in recommendations[0]]
     # recommended_movie_ids = [int(reverse_movie_map[i]) for i, _ in recommendations]
-    print(recommendations)
+    # print(recommendations)
 
     # print("Recommended movieIds:", recommended_movie_ids)
     
@@ -102,5 +108,5 @@ def recommend(user_id=43, n_movies=5):
     
     
 if __name__ == "__main__":
-    recommended_movie_ids = recommend()
+    recommended_movie_ids = recommend_als()
     print("Recommended movieIds:", recommended_movie_ids)
