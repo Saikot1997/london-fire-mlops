@@ -4,23 +4,14 @@ import streamlit as st
 import pandas as pd
 import random
 import requests
-import psycopg2
-from psycopg2.extras import execute_values
 import os
 from dotenv import load_dotenv
-from psycopg2 import IntegrityError, errorcodes
-import bcrypt
-import time
-from sqlalchemy import create_engine
-import sys
-from pathlib import Path
-sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.models.predict_cf import recommend_als
-from src.models.predict_svd import recommend_svd
-from src.models.train_cf import train_cf
 
 # ========== Load Environment Variables ==========
 load_dotenv()
+
+TMDB_API_KEY = os.getenv("TMDB_API_KEY")
+API_BASE_URL = os.getenv("API_URL", "http://localhost:8000")
 
 # ========== Streamlit Config ==========
 st.set_page_config(page_title="Movie Recommender", layout="wide")
@@ -29,32 +20,6 @@ N_ROWS_RECOMMEND = 2
 N_COLS_RECOMMEND = 5  # Total recommendations = N_ROWS_RECOMMEND * N_COLS_RECOMMEND
 N_MOVIES_POOL = 9000  # Total movies to load into the pool
 
-# ========== Load Environment Vars ==========
-DB_CONFIG = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432))
-)
-
-TMDB_API_KEY = os.getenv("TMDB_API_KEY")
-API_BASE_URL = os.getenv("API_URL", "http://localhost:8000")
-
-# ========== DB ==========
-def connect_db():
-    return psycopg2.connect(
-        dbname=os.getenv("DB_NAME"),
-        user=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-        host=os.getenv("DB_HOST", "localhost"),
-        port=int(os.getenv("DB_PORT", 5432))
-    )
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}"
-    )
 
 def login_user(username, password):
     try:
@@ -67,6 +32,9 @@ def login_user(username, password):
             st.session_state.logged_in = True
             st.session_state.username = login_username
             st.session_state.userid = response.json()["user_id"]
+            st.session_state.jwt_token = response.json()["token"]
+            st.session_state.request_headers = {"Content-Type": "application/json",
+                                                "Authorization": f"Bearer {st.session_state.jwt_token}"}
             st.success(f"Welcome back, {login_username}!")
             refresh_recommendations()
             st.rerun()
@@ -92,6 +60,9 @@ def register_user(reg_username, reg_pw1, reg_pw2):
                 st.session_state.logged_in = True
                 st.session_state.username = reg_username
                 st.session_state.userid = response.json()["user_id"]
+                st.session_state.jwt_token = response.json()["token"]
+                st.session_state.request_headers = {"Content-Type": "application/json",
+                                                "Authorization": f"Bearer {st.session_state.jwt_token}"}
                 st.success(f"Welcome, {reg_username}!")
                 refresh_recommendations()
                 st.rerun()
@@ -136,90 +107,14 @@ def get_tmdb_movie_info(tmdb_id):
             "vote_count": None
         }
 
-# def user_exists(username: str) -> bool:
-#     with connect_db() as conn:
-#         with conn.cursor() as cur:
-#             cur.execute("SELECT 1 FROM users WHERE username = %s", (username,))
-#             return cur.fetchone() is not None
-
-# def check_password(username: str, password: str) -> bool:
-#     conn = connect_db()
-#     with conn.cursor() as cur:
-#         cur.execute("SELECT userid, password FROM users WHERE username = %s", (username,))
-#         result = cur.fetchone()
-#         if result is None:
-#             return False
-#         userid, stored_hash = result
-#         if bcrypt.checkpw(password.encode("utf-8"), stored_hash.encode("utf-8")):
-#             st.session_state.userid = userid
-#             return True
-#         return False
-
-# def register_user(username: str, password: str) -> bool:
-#     try:
-#         hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
-#         conn = connect_db()
-#         with conn:
-#             with conn.cursor() as cur:
-#                 cur.execute("""
-#                     INSERT INTO users (username, password)
-#                     VALUES (%s, %s)
-#                 """, (username, hashed.decode("utf-8")))
-#                 cur.execute("SELECT userid FROM users WHERE username = %s", (username,))
-#                 st.session_state.userid = cur.fetchone()[0]
-#         return True
-#     except IntegrityError as e:
-#         if e.pgcode == errorcodes.UNIQUE_VIOLATION:
-#             st.error("Username already exists.")
-#         else:
-#             st.error(f"Database integrity error: {e}")
-#         return False
-#     except Exception as e:
-#         st.error(f"Unexpected error: {e}")
-#         return False
-
 def insert_rating(user_id: int, movie_id: int, rating: float):
-    timestamp = int(time.time())
-    conn = connect_db()
-    try:
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    INSERT INTO ratings (userId, movieId, rating, timestamp)
-                    VALUES (%s, %s, %s, %s)
-                    ON CONFLICT (userId, movieId)
-                    DO UPDATE SET rating = EXCLUDED.rating, timestamp = EXCLUDED.timestamp
-                """, (user_id, movie_id, rating, timestamp))
-    except Exception as e:
-        st.error(f"Failed to store rating: {e}")
-
-def delete_rating(userid, movieid):
-    with connect_db() as conn:
-        with conn.cursor() as cur:
-            cur.execute("DELETE FROM ratings WHERE userid = %s AND movieid = %s", (userid, movieid))
-        conn.commit()
-    st.rerun()
-
-def handle_rating_change(movie_id, rating, idx):
-    st.session_state.ratings[movie_id] = rating
-
-    if "userid" in st.session_state:
-        insert_rating(
-            user_id=st.session_state.userid,
-            movie_id=movie_id,
-            rating=rating
-        )
-
-    # Replace movie logic
-    rated_ids = set(st.session_state.ratings.keys())
-    already_shown_ids = {m["movieid"] for m in st.session_state.movie_choices}
-    excluded_ids = rated_ids.union(already_shown_ids)
-    fresh_pool = [m for m in st.session_state.movie_pool if m["movieid"] not in excluded_ids]
-
-    if fresh_pool:
-        st.session_state.movie_choices[idx] = random.choice(fresh_pool)
-
-    st.rerun()
+    payload = {
+        "movie_id": movie_id,
+        "rating": rating
+    }
+    res = requests.post(f"{API_BASE_URL}/update_rating", json=payload, headers=st.session_state.request_headers)
+    if not res.ok:
+        st.error(f"Failed to store rating: {res.json().get('detail', 'Unknown error')}")
 
 def fetch_recommendations(user_id, n):
     res = requests.get(f"{API_BASE_URL}/recommend_als/{user_id}?n={n}")
@@ -235,28 +130,22 @@ def reset_search():
     st.session_state["search_query"] = ""
     
 def get_user_rating(user_id, movie_id):
-    with connect_db() as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT rating FROM ratings WHERE userid = %s AND movieid = %s",
-                (user_id, movie_id)
-            )
-            result = cur.fetchone()
-            return result[0] if result else None
+    res = requests.get(
+        f"{API_BASE_URL}/get_user_rating",
+        params={"movie_id": movie_id},
+        headers=st.session_state.request_headers
+    )
+
+    if not res.ok:
+        st.error(f"Failed to get rating: {res.json().get('detail', 'Unknown error')}")
+        
+    return res.json()["rating"]
 
 def display_user_ratings():
-    st.markdown("---")
     st.subheader("📊 All Your Ratings")
 
-    with connect_db() as conn:
-        query = f"""
-            SELECT m.title, m.year, r.rating, r.timestamp, m.movieid
-            FROM ratings r
-            JOIN movies m ON r.movieid = m.movieid
-            JOIN users u ON r.userid = u.userid
-            WHERE u.userid = {st.session_state.userid}
-        """
-        df_all_ratings = pd.read_sql(query, get_engine())
+    res = requests.get(f"{API_BASE_URL}/all_user_ratings", headers=st.session_state.request_headers)
+    df_all_ratings = pd.DataFrame(res.json()) if res.ok else pd.DataFrame()
 
     if not df_all_ratings.empty:
         df_all_ratings.columns = [col.lower() for col in df_all_ratings.columns]
@@ -280,7 +169,20 @@ def display_user_ratings():
     else:
         st.info("You haven't rated any movies yet.")
     
+def run_search(query):
+    headers = st.session_state.request_headers
+    res = requests.get(f"{API_BASE_URL}/search_movies", params={"query": search_query}, headers=headers)
 
+    if res.ok:
+        search_results = res.json()
+        if search_results:
+            st.session_state.movie_choices = search_results
+        else:
+            st.warning("No movies found with that title.")
+            st.stop()
+    else:
+        st.error(res.json().get("detail", "Failed to fetch search results"))
+        
 def display_movie_card(movie: dict, idx: int | None = None, allow_rating: bool = True, is_recommendation: bool = False):
     """
     Display a single movie card with poster, title, TMDb rating, and user rating feedback.
@@ -356,6 +258,10 @@ if "movie_choices" not in st.session_state:
     st.session_state.movie_choices = random.sample(st.session_state.movie_pool, k=N_MOVIES_VOTE)
 if "recommendations" not in st.session_state:
     st.session_state.recommendations = []
+if "jwt_token" not in st.session_state:
+    st.session_state.jwt_token = ""
+if "request_headers" not in st.session_state:
+    st.session_state.request_headers = {}
     
 # ========== Login ==========
 if "logged_in" not in st.session_state:
@@ -377,19 +283,6 @@ if not st.session_state.logged_in:
         reg_pw2 = st.text_input("Confirm password", type="password", key="reg_pw2")
         if st.button("Register"):
             register_user(reg_username, reg_pw1, reg_pw2)
-            # if user_exists(reg_username):
-            #     st.error("Username already exists.")
-            # elif reg_pw1 != reg_pw2:
-            #     st.error("Passwords do not match.")
-            # elif not reg_username or not reg_pw1:
-            #     st.error("Username and password cannot be empty.")
-            # else:
-            #     if register_user(reg_username, reg_pw1):
-            #         st.session_state.logged_in = True
-            #         st.session_state.username = reg_username
-            #         st.success(f"Welcome, {reg_username}!")
-            #         refresh_recommendations()
-            #         st.rerun()
 
     st.stop()  # prevent the rest of the app from running
 else:
@@ -399,27 +292,16 @@ else:
             st.session_state.pop(key, None)
         st.rerun()
 
+
+    ### Rating Section
     st.title("🍿 Rate Some Movies")
 
+    # Search bar
     search_query = st.text_input("🔍 Search for a movie:", key="search_query")
     if search_query:
-        with connect_db() as conn:
-            query = """
-                SELECT m.movieid, m.title, m.year, l.tmdbid
-                FROM movies m
-                JOIN links l ON m.movieid = l.movieid
-                WHERE LOWER(m.title) LIKE %s AND l.tmdbid IS NOT NULL
-                LIMIT 5;
-            """
-            df_search_results = pd.read_sql(query, get_engine(), params=(f"%{search_query.lower()}%",))
-            search_results = df_search_results.to_dict("records")
-
-        if search_results:
-            st.session_state.movie_choices = search_results
-        else:
-            st.warning("No movies found with that title.")
-            st.stop()  # prevent error when trying to display movie cards
+        run_search(search_query)
     
+    # Suggest movies button
     if st.button("🔁 Suggest Movies For Rating", on_click=reset_search):
         rated_ids = set(st.session_state.ratings.keys())
         fresh_candidates = [
@@ -428,18 +310,22 @@ else:
         st.session_state.movie_choices = random.sample(fresh_candidates, k=N_MOVIES_VOTE)
         st.rerun()
 
-    
+    # Display movie cards for rating
     cols = st.columns(N_MOVIES_VOTE)
     for idx, movie in enumerate(st.session_state.movie_choices):
         with cols[idx]:
             display_movie_card(movie, idx=idx, allow_rating=True, is_recommendation=False)
 
-
-
-    # Automatically display current ratings table below the movie selection
-    display_user_ratings()
-    
     st.markdown("---")
+    
+    
+    ### Display all user ratings
+    display_user_ratings()
+
+    st.markdown("---")
+    
+    
+    ### Recommendations Section
     st.subheader("🎯 Recommended for you")
     if st.button("🔄 Update Recommendations"):
         with st.spinner("Retraining model..."):
@@ -449,19 +335,16 @@ else:
     
     # --- Collaborative Filtering Recommendations ---
     if st.session_state.recommendations:
-
         rec_ids = [int(mid) for mid in st.session_state.recommendations]
-        rated_ids = set(st.session_state.ratings.keys())
-        rec_ids = [mid for mid in rec_ids if mid not in rated_ids]
+        # rated_ids = set(st.session_state.ratings.keys())
+        # rec_ids = [mid for mid in rec_ids if mid not in rated_ids]
 
-        with connect_db() as conn:
-            query = """
-                SELECT m.movieid, m.title, m.year, l.tmdbid
-                FROM movies m
-                JOIN links l ON m.movieid = l.movieid
-                WHERE m.movieid = ANY(%s)
-            """
-            df_rec = pd.read_sql(query, get_engine(), params=(rec_ids,))
+        res = requests.get(f"{API_BASE_URL}/movie_details/", params={"movie_ids": rec_ids})
+        if res.ok:
+            df_rec = pd.DataFrame(res.json())
+        else:
+            st.error("Failed to fetch movie details.")
+            df_rec = pd.DataFrame()
 
         for row_start in range(0, len(df_rec), N_COLS_RECOMMEND):
             cols = st.columns(N_COLS_RECOMMEND)

@@ -1,30 +1,27 @@
 # backend_api.py
 
-from fastapi import FastAPI, HTTPException, Depends
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Depends, status, Request
 from pydantic import BaseModel
 from typing import List
 import bcrypt
 import psycopg2
 import os
-import pickle
 import time
 from dotenv import load_dotenv
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 import pandas as pd
-from pathlib import Path
-import numpy as np
-from scipy.sparse import csr_matrix
 from src.models import predict_cf
 from src.models import train_cf
 from fastapi import FastAPI, Query
 import bcrypt
-from fastapi import APIRouter, HTTPException
-from psycopg2.errors import UniqueViolation
-from psycopg2 import IntegrityError
-from pydantic import BaseModel
+from pydantic import BaseModel, conint, confloat
+import jwt
+from datetime import datetime, timedelta
 
 load_dotenv()
+
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "your_secret_key")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 
 DB_CONFIG = dict(
     dbname=os.getenv("DB_NAME"),
@@ -59,6 +56,35 @@ class UserLogin(BaseModel):
     username: str
     password: str
     
+class RatingIn(BaseModel):
+    movie_id: conint(gt=0)
+    rating: confloat(ge=1, le=5)
+    
+def create_jwt_token(user_id: int, expiration_time: timedelta = timedelta(hours=1)):
+    expiration = datetime.utcnow() + expiration_time
+    payload = {
+        "sub": str(user_id),
+        "exp": expiration
+    }
+    token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
+    return token
+
+def get_user_from_token(request: Request):
+    auth_header = request.headers.get("Authorization")
+    if not auth_header or not auth_header.startswith("Bearer "):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing or invalid token")
+
+    token = auth_header.split(" ")[1]
+    try:
+        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
+        user_id = int(payload.get("sub"))
+        print(user_id)
+        return user_id
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+    
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode()
 
@@ -83,7 +109,7 @@ def register_user(user: UserRegister):
             """, (user.username, hashed_pw))
             user_id = cur.fetchone()[0]
 
-    return {"user_id": user_id}
+    return {"user_id": user_id, "token": create_jwt_token(user_id)}
 
 @app.post("/auth/login")
 def login_user(user: UserLogin):
@@ -100,24 +126,7 @@ def login_user(user: UserLogin):
         if not check_password(user.password, stored_hash):
             raise HTTPException(status_code=401, detail="Invalid credentials")
         
-        return {"user_id": user_id}
-
-# @app.post("/auth/user_exists")    
-# def user_exists(username: str) -> bool:
-#     with connect_db() as conn:
-#         with conn.cursor() as cur:
-#             cur.execute("SELECT 1 FROM users WHERE username = %s", (username,))
-#             return cur.fetchone() is not None
-
-# @app.post("/auth/login")
-# def login(auth: UserAuth):
-#     engine = get_engine()
-#     with engine.connect() as conn:
-#         result = conn.execute(text("SELECT userid, password FROM users WHERE username = :username"), {"username": auth.username}).first()
-#         if result and bcrypt.checkpw(auth.password.encode("utf-8"), result[1].encode("utf-8")):
-#             return {"user_id": result[0]}
-#         else:
-#             raise HTTPException(status_code=401, detail="Invalid credentials")
+        return {"user_id": user_id, "token": create_jwt_token(user_id)}
 
 @app.get("/movie_details/")
 def movies_info(movie_ids: List[int] = Query(...)):
@@ -146,24 +155,69 @@ def get_movies(n: int = 1000):
         df = df.dropna()
         return df.to_dict(orient="records")
 
-# @app.post("/ratings")
-# def insert_rating(rating: Rating):
-#     engine = get_engine()
-#     ts = int(time.time())
-#     with engine.begin() as conn:
-#         conn.execute(text("""
-#             INSERT INTO ratings (userid, movieid, rating, timestamp)
-#             VALUES (:uid, :mid, :r, :ts)
-#             ON CONFLICT (userid, movieid)
-#             DO UPDATE SET rating = EXCLUDED.rating, timestamp = EXCLUDED.timestamp
-#         """), {"uid": rating.user_id, "mid": rating.movie_id, "r": rating.rating, "ts": ts})
-#     return {"status": "success"}
+@app.post("/update_rating")
+def update_rating(payload: RatingIn, user_id: int = Depends(get_user_from_token)):
+    timestamp = int(time.time())
+    try:
+        with connect_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO ratings (userId, movieId, rating, timestamp)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (userId, movieId)
+                    DO UPDATE SET rating = EXCLUDED.rating, timestamp = EXCLUDED.timestamp
+                """, (user_id, payload.movie_id, payload.rating, timestamp))
+        return {"status": "success", "message": "Rating stored successfully"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to store rating: {str(e)}")
 
-# @app.get("/ratings/{user_id}")
-# def get_user_ratings(user_id: int):
-#     engine = get_engine()
-#     df = pd.read_sql("SELECT movieid, rating FROM ratings WHERE userid = %s", engine, params=[user_id])
-#     return df.to_dict(orient="records")
+@app.get("/all_user_ratings")
+def get_user_ratings(userid: int = Depends(get_user_from_token)):
+    query = """
+        SELECT m.title, m.year, r.rating, r.timestamp, m.movieid
+        FROM ratings r
+        JOIN movies m ON r.movieid = m.movieid
+        JOIN users u ON r.userid = u.userid
+        WHERE u.userid = %s
+    """
+    df = pd.read_sql(query, get_engine(), params=(userid,))
+    return df.to_dict(orient="records")
+
+@app.get("/get_user_rating")
+def get_user_movie_rating(
+    movie_id: int = Query(..., description="Movie ID"),
+    user_id: int = Depends(get_user_from_token)
+):
+    try:
+        with connect_db() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT rating FROM ratings WHERE userid = %s AND movieid = %s",
+                    (user_id, movie_id)
+                )
+                result = cur.fetchone()
+                return {"rating": result[0]} if result else {"rating": None}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch rating: {str(e)}")
+
+@app.get("/search_movies", response_model=List[dict])
+def search_movies(
+    query: str = Query(..., min_length=1, description="Partial movie title to search for"),
+    user_id: int = Depends(get_user_from_token)
+):
+    try:
+        with connect_engine() as conn:
+            sql = """
+                SELECT m.movieid, m.title, m.year, l.tmdbid
+                FROM movies m
+                JOIN links l ON m.movieid = l.movieid
+                WHERE LOWER(m.title) LIKE %s AND l.tmdbid IS NOT NULL
+                LIMIT 5;
+            """
+            df = pd.read_sql(sql, conn, params=(f"%{query.lower()}%",))
+            return df.to_dict(orient="records")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Search failed: {str(e)}")
 
 @app.get("/recommend_als/{user_id}", response_model=List[int])
 def recommend_als(user_id: int, n: int = Query(5, description="Number of movies to recommend")):
@@ -184,3 +238,5 @@ def health_check():
 @app.get("/")
 def root():
     return {"message": "Welcome to the Movie Recommender API. Use /docs for API documentation."}
+
+
