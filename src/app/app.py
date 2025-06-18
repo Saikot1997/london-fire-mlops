@@ -27,8 +27,9 @@ st.set_page_config(page_title="Movie Recommender", layout="wide")
 N_MOVIES_VOTE = 5
 N_ROWS_RECOMMEND = 2
 N_COLS_RECOMMEND = 5  # Total recommendations = N_ROWS_RECOMMEND * N_COLS_RECOMMEND
+N_MOVIES_POOL = 9000  # Total movies to load into the pool
 
-# ========== Database Config ==========
+# ========== Load Environment Vars ==========
 DB_CONFIG = dict(
     dbname=os.getenv("DB_NAME"),
     user=os.getenv("DB_USER"),
@@ -37,8 +38,8 @@ DB_CONFIG = dict(
     port=int(os.getenv("DB_PORT", 5432))
 )
 
-# ========== TMDb API ==========
 TMDB_API_KEY = os.getenv("TMDB_API_KEY")
+API_BASE_URL = os.getenv("API_URL", "http://localhost:8000")
 
 # ========== DB ==========
 def connect_db():
@@ -55,29 +56,57 @@ def get_engine():
         f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}"
     )
 
-@st.cache_data
-def get_movies_with_tmdb_ids(n=1000):
-    with connect_db() as conn:
-        query = """
-            SELECT m.movieid, m.title, m.year, l.tmdbid
-            FROM movies m
-            JOIN links l ON m.movieid = l.movieid
-            WHERE l.tmdbid IS NOT NULL
-            LIMIT %s;
-        """
-        df = pd.read_sql(query, get_engine(), params=(n,))
-        return df
+def login_user(username, password):
+    try:
+        response = requests.post(
+            f"{API_BASE_URL}/auth/login",
+            json={"username": login_username, "password": login_password},
+            timeout=5
+        )
+        if response.status_code == 200:
+            st.session_state.logged_in = True
+            st.session_state.username = login_username
+            st.session_state.userid = response.json()["user_id"]
+            st.success(f"Welcome back, {login_username}!")
+            refresh_recommendations()
+            st.rerun()
+        else:
+            error_msg = response.json().get("detail", "Login failed.")
+            st.error(f"Login failed: {error_msg}")
+    except requests.exceptions.RequestException as e:
+        st.error(f"Error communicating with login service: {e}")
 
-def get_movie_info_by_ids(movie_ids):
-    movie_ids = [int(mid) for mid in movie_ids]
-    with connect_db() as conn:
-        query = """
-            SELECT m.movieid, m.title, m.year, l.tmdbid
-            FROM movies m
-            JOIN links l ON m.movieid = l.movieid
-            WHERE m.movieid = ANY(%s)
-        """
-        return pd.read_sql(query, get_engine(), params=(movie_ids,))
+def register_user(reg_username, reg_pw1, reg_pw2):
+    if not reg_username or not reg_pw1:
+        st.error("Username and password cannot be empty.")
+    elif reg_pw1 != reg_pw2:
+        st.error("Passwords do not match.")
+    else:
+        try:
+            response = requests.post(
+                f"{API_BASE_URL}/auth/register",
+                json={"username": reg_username, "password": reg_pw1},
+                timeout=5
+            )
+            if response.status_code == 200:
+                st.session_state.logged_in = True
+                st.session_state.username = reg_username
+                st.session_state.userid = response.json()["user_id"]
+                st.success(f"Welcome, {reg_username}!")
+                refresh_recommendations()
+                st.rerun()
+            elif response.status_code == 409:
+                st.error("Username already exists.")
+            else:
+                error_msg = response.json().get("detail", "Registration failed.")
+                st.error(error_msg)
+        except requests.exceptions.RequestException as e:
+            st.error(f"Error communicating with registration service: {e}")
+                
+@st.cache_data
+def get_movies_pool(n=N_MOVIES_POOL):
+    res = requests.get(f"{API_BASE_URL}/movies?n={n}")
+    return res.json() if res.ok else []
     
 @st.cache_data(show_spinner=False)
 def get_tmdb_movie_info(tmdb_id):
@@ -107,47 +136,47 @@ def get_tmdb_movie_info(tmdb_id):
             "vote_count": None
         }
 
-def user_exists(username: str) -> bool:
-    with connect_db() as conn:
-        with conn.cursor() as cur:
-            cur.execute("SELECT 1 FROM users WHERE username = %s", (username,))
-            return cur.fetchone() is not None
+# def user_exists(username: str) -> bool:
+#     with connect_db() as conn:
+#         with conn.cursor() as cur:
+#             cur.execute("SELECT 1 FROM users WHERE username = %s", (username,))
+#             return cur.fetchone() is not None
 
-def check_password(username: str, password: str) -> bool:
-    conn = connect_db()
-    with conn.cursor() as cur:
-        cur.execute("SELECT userid, password FROM users WHERE username = %s", (username,))
-        result = cur.fetchone()
-        if result is None:
-            return False
-        userid, stored_hash = result
-        if bcrypt.checkpw(password.encode("utf-8"), stored_hash.encode("utf-8")):
-            st.session_state.userid = userid
-            return True
-        return False
+# def check_password(username: str, password: str) -> bool:
+#     conn = connect_db()
+#     with conn.cursor() as cur:
+#         cur.execute("SELECT userid, password FROM users WHERE username = %s", (username,))
+#         result = cur.fetchone()
+#         if result is None:
+#             return False
+#         userid, stored_hash = result
+#         if bcrypt.checkpw(password.encode("utf-8"), stored_hash.encode("utf-8")):
+#             st.session_state.userid = userid
+#             return True
+#         return False
 
-def register_user(username: str, password: str) -> bool:
-    try:
-        hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
-        conn = connect_db()
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    INSERT INTO users (username, password)
-                    VALUES (%s, %s)
-                """, (username, hashed.decode("utf-8")))
-                cur.execute("SELECT userid FROM users WHERE username = %s", (username,))
-                st.session_state.userid = cur.fetchone()[0]
-        return True
-    except IntegrityError as e:
-        if e.pgcode == errorcodes.UNIQUE_VIOLATION:
-            st.error("Username already exists.")
-        else:
-            st.error(f"Database integrity error: {e}")
-        return False
-    except Exception as e:
-        st.error(f"Unexpected error: {e}")
-        return False
+# def register_user(username: str, password: str) -> bool:
+#     try:
+#         hashed = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt())
+#         conn = connect_db()
+#         with conn:
+#             with conn.cursor() as cur:
+#                 cur.execute("""
+#                     INSERT INTO users (username, password)
+#                     VALUES (%s, %s)
+#                 """, (username, hashed.decode("utf-8")))
+#                 cur.execute("SELECT userid FROM users WHERE username = %s", (username,))
+#                 st.session_state.userid = cur.fetchone()[0]
+#         return True
+#     except IntegrityError as e:
+#         if e.pgcode == errorcodes.UNIQUE_VIOLATION:
+#             st.error("Username already exists.")
+#         else:
+#             st.error(f"Database integrity error: {e}")
+#         return False
+#     except Exception as e:
+#         st.error(f"Unexpected error: {e}")
+#         return False
 
 def insert_rating(user_id: int, movie_id: int, rating: float):
     timestamp = int(time.time())
@@ -192,9 +221,13 @@ def handle_rating_change(movie_id, rating, idx):
 
     st.rerun()
 
+def fetch_recommendations(user_id, n):
+    res = requests.get(f"{API_BASE_URL}/recommend_als/{user_id}?n={n}")
+    return res.json() if res.ok else []
+
 def refresh_recommendations():
     if "userid" in st.session_state:
-        st.session_state.recommendations = recommend_als(st.session_state.userid, N_ROWS_RECOMMEND*N_COLS_RECOMMEND)
+        st.session_state.recommendations = fetch_recommendations(st.session_state.userid, N_ROWS_RECOMMEND*N_COLS_RECOMMEND)
         # svd_recommendations = recommend_svd(st.session_state.userid, N_ROWS_RECOMMEND*N_COLS_RECOMMEND)
         # st.session_state.recommendations = [mid for mid,_ in svd_recommendations]
             
@@ -318,7 +351,7 @@ if "username" not in st.session_state:
 if "ratings" not in st.session_state:
     st.session_state.ratings = {}
 if "movie_pool" not in st.session_state:
-    st.session_state.movie_pool = get_movies_with_tmdb_ids(n=1000).to_dict("records")
+    st.session_state.movie_pool = get_movies_pool(n=N_MOVIES_POOL)
 if "movie_choices" not in st.session_state:
     st.session_state.movie_choices = random.sample(st.session_state.movie_pool, k=N_MOVIES_VOTE)
 if "recommendations" not in st.session_state:
@@ -336,35 +369,27 @@ if not st.session_state.logged_in:
         login_username = st.text_input("Username", key="login_username")
         login_password = st.text_input("Password", type="password", key="login_password")
         if st.button("Login"):
-            if not user_exists(login_username):
-                st.error("User does not exist.")
-            elif not check_password(login_username, login_password):
-                st.error("Incorrect password.")
-            else:
-                st.session_state.logged_in = True
-                st.session_state.username = login_username
-                st.success(f"Welcome back, {login_username}!")
-                refresh_recommendations()
-                st.rerun()
+            login_user(login_username, login_password)
 
     with register_tab:
         reg_username = st.text_input("Choose a username", key="reg_username")
         reg_pw1 = st.text_input("Password", type="password", key="reg_pw1")
         reg_pw2 = st.text_input("Confirm password", type="password", key="reg_pw2")
         if st.button("Register"):
-            if user_exists(reg_username):
-                st.error("Username already exists.")
-            elif reg_pw1 != reg_pw2:
-                st.error("Passwords do not match.")
-            elif not reg_username or not reg_pw1:
-                st.error("Username and password cannot be empty.")
-            else:
-                if register_user(reg_username, reg_pw1):
-                    st.session_state.logged_in = True
-                    st.session_state.username = reg_username
-                    st.success(f"Welcome, {reg_username}!")
-                    refresh_recommendations()
-                    st.rerun()
+            register_user(reg_username, reg_pw1, reg_pw2)
+            # if user_exists(reg_username):
+            #     st.error("Username already exists.")
+            # elif reg_pw1 != reg_pw2:
+            #     st.error("Passwords do not match.")
+            # elif not reg_username or not reg_pw1:
+            #     st.error("Username and password cannot be empty.")
+            # else:
+            #     if register_user(reg_username, reg_pw1):
+            #         st.session_state.logged_in = True
+            #         st.session_state.username = reg_username
+            #         st.success(f"Welcome, {reg_username}!")
+            #         refresh_recommendations()
+            #         st.rerun()
 
     st.stop()  # prevent the rest of the app from running
 else:
@@ -418,7 +443,7 @@ else:
     st.subheader("🎯 Recommended for you")
     if st.button("🔄 Update Recommendations"):
         with st.spinner("Retraining model..."):
-            train_cf()
+            requests.post(f"{API_BASE_URL}/train_cf")
             st.success("Model retrained successfully!")
         refresh_recommendations()
     
