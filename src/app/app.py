@@ -246,12 +246,7 @@ def display_user_ratings():
         )
     else:
         st.info("You haven't rated any movies yet.")
-        
-def retrain_model():
-    with st.spinner("Retraining model..."):
-        train_cf()
-        st.success("Model retrained successfully!")
-    refresh_recommendations()
+    
 
 def display_movie_card(movie: dict, idx: int | None = None, allow_rating: bool = True, is_recommendation: bool = False):
     """
@@ -421,7 +416,11 @@ else:
     
     st.markdown("---")
     st.subheader("🎯 Recommended for you")
-    st.button("🔄 Update Recommendations", on_click=retrain_model)
+    if st.button("🔄 Update Recommendations"):
+        with st.spinner("Retraining model..."):
+            train_cf()
+            st.success("Model retrained successfully!")
+        refresh_recommendations()
     
     # --- Collaborative Filtering Recommendations ---
     if st.session_state.recommendations:
