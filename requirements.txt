@@ -11,7 +11,7 @@ PyJWT==2.10.1
 PyJWT==2.10.1
 pytest==8.4.0
 python-dotenv==1.1.0
-python_bcrypt==0.3.2
+bcrypt==3.2.2
 Requests==2.32.4
 scipy==1.15.3
 SQLAlchemy==2.0.41
