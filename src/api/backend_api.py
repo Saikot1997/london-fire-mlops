@@ -1,11 +1,10 @@
 from fastapi import FastAPI, HTTPException, Depends, status, Request, Query
 from pydantic import BaseModel, Field
 from typing import List, Annotated
-from sqlalchemy import create_engine, Connection
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncConnection
 from sqlalchemy.sql import text as sql_text
 from dotenv import load_dotenv
-from datetime import datetime, timedelta, timezone
-from typing import Optional
+from datetime import datetime, timedelta
 import pandas as pd
 import bcrypt
 import jwt
@@ -28,12 +27,12 @@ DB_CONFIG = dict(
     port=int(os.getenv("DB_PORT", 5432))
 )
 
-def get_engine():
-    return create_engine(f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}")
+def get_async_engine():
+    return create_async_engine(f"postgresql+asyncpg://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}")
 
-def get_db_conn():
-    engine = get_engine()
-    with engine.begin() as conn:
+async def get_db_conn():
+    engine = get_async_engine()
+    async with engine.begin() as conn:
         yield conn
 
 app = FastAPI(title="Movie Recommender API", version="1.0")
@@ -56,8 +55,8 @@ class TokenResponse(BaseModel):
     token: str
 
 # --- Utility Functions ---
-def create_jwt_token(user_id: Optional[int] = None, expiration_time: timedelta = timedelta(hours=1)) -> str:
-    expiration = datetime.now(timezone.utc) + expiration_time
+def create_jwt_token(user_id: int, expiration_time: timedelta = timedelta(hours=1)) -> str:
+    expiration = datetime.utcnow() + expiration_time
     payload = {"sub": str(user_id), "exp": expiration}
     return jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
 
@@ -83,21 +82,25 @@ def check_password(plain_password: str, hashed_password: str) -> bool:
 
 # --- Routes ---
 @app.post("/auth/register", response_model=TokenResponse, summary="Register a new user", tags=["Authentication"])
-def register_user(user: UserRegister, conn: Connection = Depends(get_db_conn)):
-    result = conn.execute(sql_text("SELECT 1 FROM users WHERE username = :username"), {"username": user.username}).fetchone()
-    if result:
+async def register_user(user: UserRegister, conn: AsyncConnection = Depends(get_db_conn)):
+    result = await conn.execute(sql_text("SELECT 1 FROM users WHERE username = :username"), {"username": user.username})
+    if result.fetchone():
         raise HTTPException(status_code=409, detail="Username already exists")
 
     hashed_pw = hash_password(user.password)
-    user_id = conn.execute(sql_text("""
+    result = await conn.execute(sql_text("""
         INSERT INTO users (username, password) VALUES (:username, :password) RETURNING userid
-    """), {"username": user.username, "password": hashed_pw}).scalar()
+    """), {"username": user.username, "password": hashed_pw})
+    user_id = result.scalar()
+    if user_id is None:
+        raise HTTPException(status_code=500, detail="Failed to create user")
 
     return {"user_id": user_id, "token": create_jwt_token(user_id)}
 
 @app.post("/auth/login", response_model=TokenResponse, summary="Login a user", tags=["Authentication"])
-def login_user(user: UserLogin, conn: Connection = Depends(get_db_conn)):
-    row = conn.execute(sql_text("SELECT userid, password FROM users WHERE username = :username"), {"username": user.username}).fetchone()
+async def login_user(user: UserLogin, conn: AsyncConnection = Depends(get_db_conn)):
+    result = await conn.execute(sql_text("SELECT userid, password FROM users WHERE username = :username"), {"username": user.username})
+    row = result.fetchone()
     if not row:
         raise HTTPException(status_code=401, detail="User not found")
     user_id, stored_hash = row
@@ -106,32 +109,36 @@ def login_user(user: UserLogin, conn: Connection = Depends(get_db_conn)):
     return {"user_id": user_id, "token": create_jwt_token(user_id)}
 
 @app.get("/movie_details", tags=["Movies"])
-def movies_info(movie_ids: List[int] = Query(...), conn: Connection = Depends(get_db_conn)):
-    df = pd.read_sql(sql_text("""
+async def movies_info(movie_ids: List[int] = Query(...), conn: AsyncConnection = Depends(get_db_conn)):
+    query = sql_text("""
         SELECT m.movieid, m.title, m.year, l.tmdbid
         FROM movies m JOIN links l ON m.movieid = l.movieid
-        WHERE m.movieid IN :movie_ids
-    """), conn, params={"movie_ids": tuple(movie_ids)})
-    return df.to_dict(orient="records")
+        WHERE m.movieid = ANY(:movie_ids)
+    """)
+    result = await conn.execute(query, {"movie_ids": movie_ids})
+    records = result.fetchall()
+    return [row._mapping for row in records]
 
 @app.get("/movies", tags=["Movies"])
-def get_movies(n: int = 1000, conn: Connection = Depends(get_db_conn)):
-    df = pd.read_sql("""
+async def get_movies(n: int = 1000, conn: AsyncConnection = Depends(get_db_conn)):
+    query = sql_text("""
         SELECT m.movieid, m.title, m.year, l.tmdbid
         FROM movies m JOIN links l ON m.movieid = l.movieid
         WHERE l.tmdbid IS NOT NULL
-        LIMIT %s;
-    """, conn, params=(n,)).dropna()
-    return df.to_dict(orient="records")
+        LIMIT :n
+    """)
+    result = await conn.execute(query, {"n": n})
+    records = result.fetchall()
+    return [row._mapping for row in records]
 
 @app.post("/update_rating", tags=["Ratings"])
-def update_rating(payload: RatingIn, user_id: int = Depends(get_user_from_token), conn: Connection = Depends(get_db_conn)):
+async def update_rating(payload: RatingIn, user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
     query = sql_text("""
         INSERT INTO ratings (userId, movieId, rating, timestamp)
         VALUES (:user_id, :movie_id, :rating, :timestamp)
         ON CONFLICT (userId, movieId) DO UPDATE SET rating = EXCLUDED.rating, timestamp = EXCLUDED.timestamp
     """)
-    conn.execute(query, {
+    await conn.execute(query, {
         "user_id": user_id,
         "movie_id": payload.movie_id,
         "rating": payload.rating,
@@ -140,36 +147,42 @@ def update_rating(payload: RatingIn, user_id: int = Depends(get_user_from_token)
     return {"status": "success", "message": "Rating stored successfully"}
 
 @app.get("/all_user_ratings", tags=["Ratings"])
-def get_user_ratings(userid: int = Depends(get_user_from_token)):
-    df = pd.read_sql("""
+async def get_user_ratings(user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
+    query = sql_text("""
         SELECT m.title, m.year, r.rating, r.timestamp, m.movieid
-        FROM ratings r JOIN movies m ON r.movieid = m.movieid
-        WHERE r.userid = %s
-    """, get_engine(), params=(userid,))
-    return df.to_dict(orient="records")
+        FROM ratings r
+        JOIN movies m ON r.movieid = m.movieid
+        WHERE r.userid = :user_id
+    """)
+    result = await conn.execute(query, {"user_id": user_id})
+    records = result.fetchall()
+    return [row._mapping for row in records]
 
 @app.get("/get_user_rating", tags=["Ratings"])
-def get_user_movie_rating(movie_id: int = Query(...), user_id: int = Depends(get_user_from_token), conn: Connection = Depends(get_db_conn)):
-    result = conn.execute(sql_text("SELECT rating FROM ratings WHERE userid = :user_id AND movieid = :movie_id"), {
+async def get_user_movie_rating(movie_id: int = Query(...), user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
+    result = await conn.execute(sql_text("SELECT rating FROM ratings WHERE userid = :user_id AND movieid = :movie_id"), {
         "user_id": user_id, "movie_id": movie_id
-    }).fetchone()
-    return {"rating": result[0]} if result else {"rating": None}
+    })
+    row = result.fetchone()
+    return {"rating": row[0]} if row else {"rating": None}
 
 @app.get("/search_movies", response_model=List[dict], tags=["Movies"])
-def search_movies(query: str = Query(..., min_length=1), user_id: int = Depends(get_user_from_token), conn: Connection = Depends(get_db_conn)):
-    df = pd.read_sql("""
+async def search_movies(query: str = Query(..., min_length=1), user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
+    sql = sql_text("""
         SELECT m.movieid, m.title, m.year, l.tmdbid
         FROM movies m JOIN links l ON m.movieid = l.movieid
-        WHERE LOWER(m.title) LIKE %s AND l.tmdbid IS NOT NULL
+        WHERE LOWER(m.title) LIKE :query AND l.tmdbid IS NOT NULL
         LIMIT 5;
-    """, conn, params=(f"%{query.lower()}%",))
-    return df.to_dict(orient="records")
+    """)
+    result = await conn.execute(sql, {"query": f"%{query.lower()}%"})
+    records = result.fetchall()
+    return [row._mapping for row in records]
 
 @app.get("/recommend_als/{user_id}", response_model=List[int], tags=["Recommendations"])
 def recommend_als(user_id: int, n: int = Query(5)):
     return predict_cf.recommend_als(user_id=user_id, n_movies=n)
 
-@app.post("/train_cf", tags=["Recommendations"])
+@app.post("/train_cf", tags=["Training"])
 def trigger_train():
     train_cf.train_cf()
     return {"status": "retrained"}
