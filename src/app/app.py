@@ -251,13 +251,7 @@ def main():
     Main function to run the Streamlit app.
     Handles user login, movie rating, and recommendations.
     """
-    st.title("🎬 MovieLens Recommender")
 
-    # Display welcome message
-    if st.session_state.logged_in:
-        st.markdown(f"Welcome back, {st.session_state.username}! Let's find some movies for you to rate.")
-    else:
-        st.markdown("Please log in or register to start rating movies.")
     # ========== Session State ==========
     if "logged_in" not in st.session_state:
         st.session_state.logged_in = False
