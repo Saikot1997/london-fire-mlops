@@ -1,23 +1,11 @@
-bentoml==1.4.16
-fastapi==0.115.13
 implicit==0.7.2
 mlflow==3.1.0
 mlflow_skinny==3.1.0
-numpy==1.24.3
 psycopg2==2.9.10
-psycopg2_binary==2.9.10
-pydantic==2.11.7
-PyJWT==2.10.1
 PyJWT==2.10.1
 pytest==8.4.0
-python-dotenv==1.1.0
 python_bcrypt==0.3.2
-Requests==2.32.4
-scipy==1.15.3
-SQLAlchemy==2.0.41
-starlette==0.47.0
 streamlit==1.45.1
-threadpoolctl==3.6.0
 pandas==2.3.0
 # pandas 2.3.0 includes the following dependencies:
 # numpy           2.2.6

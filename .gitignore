@@ -77,6 +77,8 @@ target/
 
 # exclude data from source control by default
 /data/
+/data/preprocessed/
+/data/user/
 
 # Mac OS-specific storage files
 .DS_Store
@@ -87,8 +89,6 @@ target/
 
 # Mypy cache
 .mypy_cache/
-
-# playground notebooks
-notebooks/playground*
-
-models/*
+.venv/
+**/__pycache__/
+data/
