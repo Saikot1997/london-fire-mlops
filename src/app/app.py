@@ -183,7 +183,9 @@ def run_search(query):
     else:
         st.error(res.json().get("detail", "Failed to fetch search results"))
         
-def display_movie_card(movie: dict, idx: int | None = None, allow_rating: bool = True, is_recommendation: bool = False):
+from typing import Optional
+
+def display_movie_card(movie: dict, idx: Optional[int] = None, allow_rating: bool = True, is_recommendation: bool = False):
     """
     Display a single movie card with poster, title, TMDb rating, and user rating feedback.
     Optionally allows user feedback.
@@ -339,7 +341,7 @@ else:
         # rated_ids = set(st.session_state.ratings.keys())
         # rec_ids = [mid for mid in rec_ids if mid not in rated_ids]
 
-        res = requests.get(f"{API_BASE_URL}/movie_details/", params={"movie_ids": rec_ids})
+        res = requests.get(f"{API_BASE_URL}/movie_details", params={"movie_ids": rec_ids})
         if res.ok:
             df_rec = pd.DataFrame(res.json())
         else:
@@ -350,4 +352,4 @@ else:
             cols = st.columns(N_COLS_RECOMMEND)
             for idx, (_, movie) in enumerate(df_rec.iloc[row_start:row_start + N_COLS_RECOMMEND].iterrows()):
                 with cols[idx]:
-                    display_movie_card(movie, idx=idx, allow_rating=True, is_recommendation=True)
+                    display_movie_card(movie.to_dict(), idx=idx, allow_rating=True, is_recommendation=True)
