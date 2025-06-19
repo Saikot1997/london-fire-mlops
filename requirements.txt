@@ -40,7 +40,7 @@ seaborn==0.13.2
 # pyparsing     3.2.3
 # seaborn       0.13.2
 
-scikit-learn    1.7.0
+scikit-learn==1.7.0
 # scikit-learn-1.7.0 includes the following dependencies:
 # joblib-1.5.1
 # scipy-1.15.3
