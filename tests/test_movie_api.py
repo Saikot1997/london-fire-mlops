@@ -1,7 +1,16 @@
 import types
 from fastapi.testclient import TestClient
 from src.api.backend_api import app, get_db_conn, get_user_from_token
+import pytest
 
+@pytest.fixture(autouse=True)
+def override_dependencies():
+    from src.api.backend_api import app, get_db_conn, get_user_from_token
+    app.dependency_overrides[get_db_conn] = override_get_db_conn
+    app.dependency_overrides[get_user_from_token] = override_get_user_from_token
+    yield
+    app.dependency_overrides = {}
+    
 class DummyAsyncResult:
     def fetchall(self):
         # Add 'rating' and 'timestamp' fields to match the endpoint's expected output
@@ -30,8 +39,6 @@ async def override_get_db_conn():
 def override_get_user_from_token(request=None):
     return 1
 
-app.dependency_overrides[get_db_conn] = override_get_db_conn
-app.dependency_overrides[get_user_from_token] = override_get_user_from_token
 
 client = TestClient(app)
 
