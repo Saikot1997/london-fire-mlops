@@ -246,111 +246,125 @@ def display_movie_card(movie: dict, idx: Optional[int] = None, allow_rating: boo
 
             st.rerun()
 
+def main():
+    """
+    Main function to run the Streamlit app.
+    Handles user login, movie rating, and recommendations.
+    """
+    st.title("🎬 MovieLens Recommender")
 
-# ========== Session State ==========
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
-if "username" not in st.session_state:
-    st.session_state.username = ""
-if "ratings" not in st.session_state:
-    st.session_state.ratings = {}
-if "movie_pool" not in st.session_state:
-    st.session_state.movie_pool = get_movies_pool(n=N_MOVIES_POOL)
-if "movie_choices" not in st.session_state:
-    st.session_state.movie_choices = random.sample(st.session_state.movie_pool, k=N_MOVIES_VOTE)
-if "recommendations" not in st.session_state:
-    st.session_state.recommendations = []
-if "jwt_token" not in st.session_state:
-    st.session_state.jwt_token = ""
-if "request_headers" not in st.session_state:
-    st.session_state.request_headers = {}
-    
-# ========== Login ==========
-if "logged_in" not in st.session_state:
-    st.session_state.logged_in = False
+    # Display welcome message
+    if st.session_state.logged_in:
+        st.markdown(f"Welcome back, {st.session_state.username}! Let's find some movies for you to rate.")
+    else:
+        st.markdown("Please log in or register to start rating movies.")
+    # ========== Session State ==========
+    if "logged_in" not in st.session_state:
+        st.session_state.logged_in = False
+    if "username" not in st.session_state:
+        st.session_state.username = ""
+    if "ratings" not in st.session_state:
+        st.session_state.ratings = {}
+    if "movie_pool" not in st.session_state:
+        st.session_state.movie_pool = get_movies_pool(n=N_MOVIES_POOL)
+    if "movie_choices" not in st.session_state:
+        st.session_state.movie_choices = random.sample(st.session_state.movie_pool, k=N_MOVIES_VOTE)
+    if "recommendations" not in st.session_state:
+        st.session_state.recommendations = []
+    if "jwt_token" not in st.session_state:
+        st.session_state.jwt_token = ""
+    if "request_headers" not in st.session_state:
+        st.session_state.request_headers = {}
+        
+    # ========== Login ==========
+    if "logged_in" not in st.session_state:
+        st.session_state.logged_in = False
 
-if not st.session_state.logged_in:
-    st.title("🎬 MovieLens Recommender - Login or Register")
-    login_tab, register_tab = st.tabs(["🔐 Login", "📝 Register"])
+    if not st.session_state.logged_in:
+        st.title("🎬 MovieLens Recommender - Login or Register")
+        login_tab, register_tab = st.tabs(["🔐 Login", "📝 Register"])
 
-    with login_tab:
-        login_username = st.text_input("Username", key="login_username")
-        login_password = st.text_input("Password", type="password", key="login_password")
-        if st.button("Login"):
-            login_user(login_username, login_password)
+        with login_tab:
+            login_username = st.text_input("Username", key="login_username")
+            login_password = st.text_input("Password", type="password", key="login_password")
+            if st.button("Login"):
+                login_user(login_username, login_password)
 
-    with register_tab:
-        reg_username = st.text_input("Choose a username", key="reg_username")
-        reg_pw1 = st.text_input("Password", type="password", key="reg_pw1")
-        reg_pw2 = st.text_input("Confirm password", type="password", key="reg_pw2")
-        if st.button("Register"):
-            register_user(reg_username, reg_pw1, reg_pw2)
+        with register_tab:
+            reg_username = st.text_input("Choose a username", key="reg_username")
+            reg_pw1 = st.text_input("Password", type="password", key="reg_pw1")
+            reg_pw2 = st.text_input("Confirm password", type="password", key="reg_pw2")
+            if st.button("Register"):
+                register_user(reg_username, reg_pw1, reg_pw2)
 
-    st.stop()  # prevent the rest of the app from running
-else:
-    st.sidebar.success(f"Logged in as {st.session_state.username}")
-    if st.sidebar.button("🚪 Logout"):
-        for key in ["logged_in", "username", "userid", "ratings", "movie_choices"]:
-            st.session_state.pop(key, None)
-        st.rerun()
+        st.stop()  # prevent the rest of the app from running
+    else:
+        st.sidebar.success(f"Logged in as {st.session_state.username}")
+        if st.sidebar.button("🚪 Logout"):
+            for key in ["logged_in", "username", "userid", "ratings", "movie_choices"]:
+                st.session_state.pop(key, None)
+            st.rerun()
 
 
-    ### Rating Section
-    st.title("🍿 Rate Some Movies")
+        ### Rating Section
+        st.title("🍿 Rate Some Movies")
 
-    # Search bar
-    search_query = st.text_input("🔍 Search for a movie:", key="search_query")
-    if search_query:
-        run_search(search_query)
-    
-    # Suggest movies button
-    if st.button("🔁 Suggest Movies For Rating", on_click=reset_search):
-        rated_ids = set(st.session_state.ratings.keys())
-        fresh_candidates = [
-            m for m in st.session_state.movie_pool if m["movieid"] not in rated_ids
-        ]
-        st.session_state.movie_choices = random.sample(fresh_candidates, k=N_MOVIES_VOTE)
-        st.rerun()
+        # Search bar
+        search_query = st.text_input("🔍 Search for a movie:", key="search_query")
+        if search_query:
+            run_search(search_query)
+        
+        # Suggest movies button
+        if st.button("🔁 Suggest Movies For Rating", on_click=reset_search):
+            rated_ids = set(st.session_state.ratings.keys())
+            fresh_candidates = [
+                m for m in st.session_state.movie_pool if m["movieid"] not in rated_ids
+            ]
+            st.session_state.movie_choices = random.sample(fresh_candidates, k=N_MOVIES_VOTE)
+            st.rerun()
 
-    # Display movie cards for rating
-    cols = st.columns(N_MOVIES_VOTE)
-    for idx, movie in enumerate(st.session_state.movie_choices):
-        with cols[idx]:
-            display_movie_card(movie, idx=idx, allow_rating=True, is_recommendation=False)
+        # Display movie cards for rating
+        cols = st.columns(N_MOVIES_VOTE)
+        for idx, movie in enumerate(st.session_state.movie_choices):
+            with cols[idx]:
+                display_movie_card(movie, idx=idx, allow_rating=True, is_recommendation=False)
 
-    st.markdown("---")
-    
-    
-    ### Display all user ratings
-    display_user_ratings()
+        st.markdown("---")
+        
+        
+        ### Display all user ratings
+        display_user_ratings()
 
-    st.markdown("---")
-    
-    
-    ### Recommendations Section
-    st.subheader("🎯 Recommended for you")
-    if st.button("🔄 Update Recommendations"):
-        with st.spinner("Retraining model..."):
-            requests.post(f"{API_BASE_URL}/train_cf")
-            st.success("Model retrained successfully!")
-        refresh_recommendations()
-    
-    # --- Collaborative Filtering Recommendations ---
-    if st.session_state.recommendations:
-        rec_ids = [int(mid) for mid in st.session_state.recommendations]
-        # rated_ids = set(st.session_state.ratings.keys())
-        # rec_ids = [mid for mid in rec_ids if mid not in rated_ids]
+        st.markdown("---")
+        
+        
+        ### Recommendations Section
+        st.subheader("🎯 Recommended for you")
+        if st.button("🔄 Update Recommendations"):
+            with st.spinner("Retraining model..."):
+                requests.post(f"{API_BASE_URL}/train_cf")
+                st.success("Model retrained successfully!")
+            refresh_recommendations()
+        
+        # --- Collaborative Filtering Recommendations ---
+        if st.session_state.recommendations:
+            rec_ids = [int(mid) for mid in st.session_state.recommendations]
+            # rated_ids = set(st.session_state.ratings.keys())
+            # rec_ids = [mid for mid in rec_ids if mid not in rated_ids]
 
-        res = requests.get(f"{API_BASE_URL}/movie_details", params={"movie_ids": rec_ids})
-        if res.ok:
-            df_rec = pd.DataFrame(res.json())
-        else:
-            st.error("Failed to fetch movie details.")
-            df_rec = pd.DataFrame()
+            res = requests.get(f"{API_BASE_URL}/movie_details", params={"movie_ids": rec_ids})
+            if res.ok:
+                df_rec = pd.DataFrame(res.json())
+            else:
+                st.error("Failed to fetch movie details.")
+                df_rec = pd.DataFrame()
 
-        for row_start in range(0, len(df_rec), N_COLS_RECOMMEND):
-            cols = st.columns(N_COLS_RECOMMEND)
-            for idx, (_, movie) in enumerate(df_rec.iloc[row_start:row_start + N_COLS_RECOMMEND].iterrows()):
-                with cols[idx]:
-                    display_movie_card(movie.to_dict(), idx=idx, allow_rating=True, is_recommendation=True)
-                    
+            for row_start in range(0, len(df_rec), N_COLS_RECOMMEND):
+                cols = st.columns(N_COLS_RECOMMEND)
+                for idx, (_, movie) in enumerate(df_rec.iloc[row_start:row_start + N_COLS_RECOMMEND].iterrows()):
+                    with cols[idx]:
+                        display_movie_card(movie.to_dict(), idx=idx, allow_rating=True, is_recommendation=True)
+                        
+
+if __name__ == "__main__":
+    main()
