@@ -75,12 +75,10 @@ def get_user_from_token(request: Request) -> int:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
 def hash_password(password: str) -> str:
-    # Store as string (utf-8 decoded)
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode('utf-8')
+    return bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
 
 def check_password(plain_password: str, hashed_password: str) -> bool:
-    # Encode both for bcrypt
-    return bcrypt.checkpw(plain_password.encode(), hashed_password.encode('utf-8'))
+    return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
 
 # --- Routes ---
 @app.post("/auth/register", response_model=TokenResponse, summary="Register a new user", tags=["Authentication"])
