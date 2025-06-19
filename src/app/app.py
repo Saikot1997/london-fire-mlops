@@ -26,17 +26,17 @@ def login_user(username, password):
     try:
         response = requests.post(
             f"{API_BASE_URL}/auth/login",
-            json={"username": login_username, "password": login_password},
+            json={"username": username, "password": password},
             timeout=5
         )
         if response.status_code == 200:
             st.session_state.logged_in = True
-            st.session_state.username = login_username
+            st.session_state.username = username
             st.session_state.userid = response.json()["user_id"]
             st.session_state.jwt_token = response.json()["token"]
             st.session_state.request_headers = {"Content-Type": "application/json",
                                                 "Authorization": f"Bearer {st.session_state.jwt_token}"}
-            st.success(f"Welcome back, {login_username}!")
+            st.success(f"Welcome back, {password}!")
             refresh_recommendations()
             st.rerun()
         else:
@@ -173,7 +173,7 @@ def display_user_ratings():
     
 def run_search(query):
     headers = st.session_state.request_headers
-    res = requests.get(f"{API_BASE_URL}/search_movies", params={"query": search_query}, headers=headers)
+    res = requests.get(f"{API_BASE_URL}/search_movies", params={"query": query}, headers=headers)
 
     if res.ok:
         search_results = res.json()

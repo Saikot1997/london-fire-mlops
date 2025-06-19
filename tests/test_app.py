@@ -30,6 +30,7 @@ def test_get_tmdb_movie_info_success():
             "vote_count": 100
         }
         info = app_module.get_tmdb_movie_info(123)
+        assert info["poster_url"] is not None
         assert info["poster_url"].endswith("/poster.jpg")
         assert info["vote_average"] == 8.5
         assert info["vote_count"] == 100
