@@ -139,7 +139,8 @@ def get_user_rating(user_id, movie_id):
 
     if not res.ok:
         st.error(f"Failed to get rating: {res.json().get('detail', 'Unknown error')}")
-        
+        return None
+    
     return res.json()["rating"]
 
 def display_user_ratings():
@@ -352,3 +353,4 @@ else:
             for idx, (_, movie) in enumerate(df_rec.iloc[row_start:row_start + N_COLS_RECOMMEND].iterrows()):
                 with cols[idx]:
                     display_movie_card(movie.to_dict(), idx=idx, allow_rating=True, is_recommendation=True)
+                    
