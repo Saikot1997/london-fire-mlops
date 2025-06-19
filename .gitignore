@@ -87,3 +87,8 @@ target/
 
 # Mypy cache
 .mypy_cache/
+
+# playground notebooks
+notebooks/playground*
+
+models/*

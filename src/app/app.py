@@ -6,6 +6,7 @@ import random
 import requests
 import os
 from dotenv import load_dotenv
+from typing import Optional
 
 # ========== Load Environment Variables ==========
 load_dotenv()
@@ -182,8 +183,6 @@ def run_search(query):
             st.stop()
     else:
         st.error(res.json().get("detail", "Failed to fetch search results"))
-        
-from typing import Optional
 
 def display_movie_card(movie: dict, idx: Optional[int] = None, allow_rating: bool = True, is_recommendation: bool = False):
     """

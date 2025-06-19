@@ -83,6 +83,11 @@ def check_password(plain_password: str, hashed_password: str) -> bool:
 # --- Routes ---
 @app.post("/auth/register", response_model=TokenResponse, summary="Register a new user", tags=["Authentication"])
 async def register_user(user: UserRegister, conn: AsyncConnection = Depends(get_db_conn)):
+    if not user.username or not user.username.strip():
+        raise HTTPException(status_code=400, detail="Username cannot be empty")
+    if not user.password or not user.password.strip():
+        raise HTTPException(status_code=400, detail="Password cannot be empty")
+
     result = await conn.execute(sql_text("SELECT 1 FROM users WHERE username = :username"), {"username": user.username})
     if result.fetchone():
         raise HTTPException(status_code=409, detail="Username already exists")

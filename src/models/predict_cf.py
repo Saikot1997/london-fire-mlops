@@ -69,8 +69,6 @@ def recommend_als(user_id=43, n_movies=5):
     reverse_user_map = bundle["reverse_user_map"]
     reverse_movie_map = bundle["reverse_movie_map"]
 
-    # user_id = 42  # or any user you want to generate recommendations for
-
     # with connect_db() as conn:
     engine = get_engine()
     df = get_user_ratings_from_db(user_id, engine)
