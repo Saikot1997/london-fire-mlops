@@ -9,12 +9,14 @@ import os
 import time
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
+from sqlalchemy.sql import text as sql_text
 import pandas as pd
 from src.models import predict_cf
 from src.models import train_cf
 from fastapi import FastAPI, Query
 import bcrypt
-from pydantic import BaseModel, conint, confloat
+from typing import Annotated
+from pydantic import BaseModel, Field
 import jwt
 from datetime import datetime, timedelta
 
@@ -31,8 +33,8 @@ DB_CONFIG = dict(
     port=int(os.getenv("DB_PORT", 5432))
 )
 
-def connect_db():
-    return psycopg2.connect(**DB_CONFIG)
+# def connect_db():
+#     return psycopg2.connect(**DB_CONFIG)
     
 def get_engine():
     return create_engine(f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}")
@@ -57,10 +59,10 @@ class UserLogin(BaseModel):
     password: str
     
 class RatingIn(BaseModel):
-    movie_id: conint(gt=0)
-    rating: confloat(ge=1, le=5)
+    movie_id: Annotated[int, Field(strict=True, gt=0)]
+    rating: Annotated[int, Field(strict=True, ge=1, le=5)]
     
-def create_jwt_token(user_id: int, expiration_time: timedelta = timedelta(hours=1)):
+def create_jwt_token(user_id: int | None, expiration_time: timedelta = timedelta(hours=1)):
     expiration = datetime.utcnow() + expiration_time
     payload = {
         "sub": str(user_id),
@@ -78,7 +80,6 @@ def get_user_from_token(request: Request):
     try:
         payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
         user_id = int(payload.get("sub"))
-        print(user_id)
         return user_id
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has expired")
@@ -93,21 +94,27 @@ def check_password(plain_password: str, hashed_password: str) -> bool:
 
 @app.post("/auth/register")
 def register_user(user: UserRegister):
-    with connect_db() as conn:
-        with conn.cursor() as cur:
-            # Manually check if username already exists
-            cur.execute("SELECT 1 FROM users WHERE username = %s", (user.username,))
-            if cur.fetchone():
-                raise HTTPException(status_code=409, detail="Username already exists")
+    if not user.username or not user.password:
+        raise HTTPException(status_code=400, detail="Username and password are required")
+    
+    with get_engine().begin() as conn:
+        # Check if username already exists
+        check_query = sql_text("SELECT 1 FROM users WHERE username = :username")
+        result = conn.execute(check_query, {"username": user.username}).fetchone()
+        if result:
+            raise HTTPException(status_code=409, detail="Username already exists")
 
-            # Proceed with registration
-            hashed_pw = hash_password(user.password)
-            cur.execute("""
-                INSERT INTO users (username, password)
-                VALUES (%s, %s)
-                RETURNING userid
-            """, (user.username, hashed_pw))
-            user_id = cur.fetchone()[0]
+        # Proceed with registration
+        hashed_pw = hash_password(user.password)
+        insert_query = sql_text("""
+            INSERT INTO users (username, password)
+            VALUES (:username, :password)
+            RETURNING userid
+        """)
+        user_id = conn.execute(insert_query, {
+            "username": user.username,
+            "password": hashed_pw
+        }).scalar()
 
     return {"user_id": user_id, "token": create_jwt_token(user_id)}
 
@@ -115,35 +122,41 @@ def register_user(user: UserRegister):
 def login_user(user: UserLogin):
     if not user.username or not user.password:
         raise HTTPException(status_code=400, detail="Username and password are required")
-    conn = connect_db()
-    with conn.cursor() as cur:
-        cur.execute("SELECT userid, password FROM users WHERE username = %s", (user.username,))
-        result = cur.fetchone()
-        if not result:
+
+    with get_engine().connect() as conn:
+        result = conn.execute(
+            sql_text("SELECT userid, password FROM users WHERE username = :username"),
+            {"username": user.username}
+        )
+        row = result.fetchone()
+
+        if not row:
             raise HTTPException(status_code=401, detail="User not found")
-        
-        user_id, stored_hash = result
+
+        user_id, stored_hash = row
+
         if not check_password(user.password, stored_hash):
             raise HTTPException(status_code=401, detail="Invalid credentials")
-        
+
         return {"user_id": user_id, "token": create_jwt_token(user_id)}
 
 @app.get("/movie_details/")
 def movies_info(movie_ids: List[int] = Query(...)):
-    movie_ids = [int(mid) for mid in movie_ids]
-    with connect_engine() as conn:
-        query = """
+    # movie_ids = [int(mid) for mid in movie_ids]
+    engine = get_engine()
+    with engine.connect() as conn:
+        query = sql_text("""
             SELECT m.movieid, m.title, m.year, l.tmdbid
             FROM movies m
             JOIN links l ON m.movieid = l.movieid
-            WHERE m.movieid = ANY(%s)
-        """
-        df = pd.read_sql(query, get_engine(), params=(movie_ids,))
+            WHERE m.movieid IN :movie_ids
+        """)
+        df = pd.read_sql(query, engine, params={"movie_ids": tuple(movie_ids)})
         return df.to_dict(orient="records")
 
 @app.get("/movies")
 def get_movies(n: int = 1000):
-    with connect_engine() as conn:
+    with get_engine().connect() as conn:
         query = """
             SELECT m.movieid, m.title, m.year, l.tmdbid
             FROM movies m
@@ -159,14 +172,19 @@ def get_movies(n: int = 1000):
 def update_rating(payload: RatingIn, user_id: int = Depends(get_user_from_token)):
     timestamp = int(time.time())
     try:
-        with connect_db() as conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    INSERT INTO ratings (userId, movieId, rating, timestamp)
-                    VALUES (%s, %s, %s, %s)
-                    ON CONFLICT (userId, movieId)
-                    DO UPDATE SET rating = EXCLUDED.rating, timestamp = EXCLUDED.timestamp
-                """, (user_id, payload.movie_id, payload.rating, timestamp))
+        query = sql_text("""
+            INSERT INTO ratings (userId, movieId, rating, timestamp)
+            VALUES (:user_id, :movie_id, :rating, :timestamp)
+            ON CONFLICT (userId, movieId)
+            DO UPDATE SET rating = EXCLUDED.rating, timestamp = EXCLUDED.timestamp
+        """)
+        with get_engine().begin() as conn:
+            conn.execute(query, {
+                "user_id": user_id,
+                "movie_id": payload.movie_id,
+                "rating": payload.rating,
+                "timestamp": timestamp
+            })
         return {"status": "success", "message": "Rating stored successfully"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to store rating: {str(e)}")
@@ -189,14 +207,18 @@ def get_user_movie_rating(
     user_id: int = Depends(get_user_from_token)
 ):
     try:
-        with connect_db() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "SELECT rating FROM ratings WHERE userid = %s AND movieid = %s",
-                    (user_id, movie_id)
-                )
-                result = cur.fetchone()
-                return {"rating": result[0]} if result else {"rating": None}
+        query = sql_text("""
+            SELECT rating FROM ratings
+            WHERE userid = :user_id AND movieid = :movie_id
+        """)
+
+        with get_engine().connect() as conn:
+            result = conn.execute(query, {
+                "user_id": user_id,
+                "movie_id": movie_id
+            }).fetchone()
+
+        return {"rating": result[0]} if result else {"rating": None}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch rating: {str(e)}")
 
@@ -206,7 +228,7 @@ def search_movies(
     user_id: int = Depends(get_user_from_token)
 ):
     try:
-        with connect_engine() as conn:
+        with get_engine().connect() as conn:
             sql = """
                 SELECT m.movieid, m.title, m.year, l.tmdbid
                 FROM movies m
