@@ -32,9 +32,14 @@ class DummyConn:
                 return DummyResult(fetchone=None)
         if "INSERT INTO users" in query_str:
             user_id = next_id[0]
+            # Hash the password before storing
+            hashed_pw = params["password"]
+            # Only hash if not already hashed (avoid double hashing in some test cases)
+            if not hashed_pw.startswith("$2b$"):
+                hashed_pw = hash_password(hashed_pw)
             users_db[params["username"]] = {
                 "userid": user_id,
-                "password": params["password"]
+                "password": hashed_pw
             }
             next_id[0] += 1
             return DummyResult(scalar=user_id)
