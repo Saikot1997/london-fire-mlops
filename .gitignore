@@ -92,3 +92,8 @@ target/
 .venv/
 **/__pycache__/
 data/
+
+# playground notebooks
+notebooks/playground*
+
+models/*
