@@ -1,11 +1,11 @@
 from fastapi import FastAPI, HTTPException, Depends, status, Request, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from typing import List, Annotated
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncConnection
 from sqlalchemy.sql import text as sql_text
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
-import pandas as pd
 import bcrypt
 import jwt
 import os
@@ -81,6 +81,10 @@ def check_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
 
 # --- Routes ---
+@app.get("/favicon.ico")
+async def favicon():
+    return FileResponse("static/favicon.ico")
+
 @app.post("/auth/register", response_model=TokenResponse, summary="Register a new user", tags=["Authentication"])
 async def register_user(user: UserRegister, conn: AsyncConnection = Depends(get_db_conn)):
     if not user.username or not user.username.strip():
@@ -125,7 +129,10 @@ async def get_movie_details_by_id(movie_ids: List[int] = Query(...), conn: Async
     return [row._mapping for row in records]
 
 @app.get("/movies/list", tags=["Movies"])
-async def get_list_of_movies(n: int = 1000, conn: AsyncConnection = Depends(get_db_conn)):
+async def get_list_of_movies(
+    n: int = Query(1000, ge=0),  # <-- Add ge=0 for validation
+    conn: AsyncConnection = Depends(get_db_conn)
+):
     query = sql_text("""
         SELECT m.movieid, m.title, m.year, l.tmdbid
         FROM movies m JOIN links l ON m.movieid = l.movieid
