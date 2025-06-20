@@ -23,7 +23,14 @@ DB_CONFIG = dict(
 )
 
 def connect_db():
-    return psycopg2.connect(**DB_CONFIG)
+    dsn = (
+        f"dbname={DB_CONFIG['dbname']} "
+        f"user={DB_CONFIG['user']} "
+        f"password={DB_CONFIG['password']} "
+        f"host={DB_CONFIG['host']} "
+        f"port={DB_CONFIG['port']}"
+    )
+    return psycopg2.connect(dsn)
 
 def get_engine():
     return create_engine(f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}")
@@ -68,8 +75,6 @@ def recommend_als(user_id=43, n_movies=5):
     movie_map = bundle["movie_map"]
     reverse_user_map = bundle["reverse_user_map"]
     reverse_movie_map = bundle["reverse_movie_map"]
-
-    # user_id = 42  # or any user you want to generate recommendations for
 
     # with connect_db() as conn:
     engine = get_engine()

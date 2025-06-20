@@ -14,6 +14,8 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from dotenv import load_dotenv
 import os
+from threadpoolctl import threadpool_limits
+threadpool_limits(1, "blas")
 
 load_dotenv()
 
@@ -47,7 +49,7 @@ def train_cf():
     cols = df_ratings['movieid'].map(movie_map)
     data = df_ratings['rating']
     sparse_matrix = coo_matrix((data, (rows, cols)))
-
+    matrix_csr = sparse_matrix.tocsr()
 
     # Train model
     train, test = train_test_split(sparse_matrix, train_percentage=0.8)
@@ -55,15 +57,15 @@ def train_cf():
         "factors": 50
     }
     model = implicit.als.AlternatingLeastSquares(**params)
-    model.fit(sparse_matrix)
+    model.fit(matrix_csr)
 
     import os
 
     models_path = os.path.join(project_dir, "models")
     os.makedirs(models_path, exist_ok=True)
 
-    with open(os.path.join(models_path, "cf_als_model.pkl"), "wb") as f:
-        pickle.dump(model, f)
+    # with open(os.path.join(models_path, "cf_als_model.pkl"), "wb") as f:
+    #     pickle.dump(model, f)
         
     bundle = {
         "model": model,
@@ -78,13 +80,13 @@ def train_cf():
 
     # Evaluate model
     # Precision@10
-    precision = precision_at_k(model, train, test, K=10)
+    # precision = precision_at_k(model, train, test, K=10)
     # MAP@10
-    mapk = mean_average_precision_at_k(model, train, test, K=10)
+    # mapk = mean_average_precision_at_k(model, train, test, K=10)
 
-    metrics = {"Precision@10": precision, "MAP@10": mapk}
+    # metrics = {"Precision@10": precision, "MAP@10": mapk}
 
-    print(metrics)
+    # print(metrics)
     
     
 if __name__ == "__main__":

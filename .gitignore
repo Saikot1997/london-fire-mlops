@@ -91,3 +91,8 @@ target/
 .mypy_cache/
 .venv/
 **/__pycache__/
+
+# playground notebooks
+notebooks/playground*
+
+models/*
