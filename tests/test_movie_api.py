@@ -44,7 +44,7 @@ client = TestClient(app)
 
 def test_update_rating():
     response = client.post(
-        "/update_rating",
+        "/ratings/update",
         json={"movie_id": 1, "rating": 5},
         headers={"Authorization": "Bearer faketoken"}
     )
@@ -55,7 +55,7 @@ def test_update_rating():
 
 def test_all_user_ratings():
     response = client.get(
-        "/all_user_ratings",
+        "/ratings/user_all",
         headers={"Authorization": "Bearer faketoken"}
     )
     assert response.status_code == 200
@@ -71,7 +71,7 @@ def test_all_user_ratings():
 
 def test_get_user_rating():
     response = client.get(
-        "/get_user_rating",
+        "/ratings/user",
         params={"movie_id": 1},
         headers={"Authorization": "Bearer faketoken"}
     )
@@ -82,7 +82,7 @@ def test_get_user_rating():
 
 def test_search_movies():
     response = client.get(
-        "/search_movies",
+        "/movies/search",
         params={"query": "test"},
         headers={"Authorization": "Bearer faketoken"}
     )
