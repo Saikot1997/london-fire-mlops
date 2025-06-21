@@ -42,19 +42,19 @@ def override_get_user_from_token(request=None):
 
 client = TestClient(app)
 
-def test_recommend_als():
-    """Test the /recommend_als endpoint with a mocked recommend_als function."""
+def test_als_user_recommendations():
+    """Test the /als/recommend endpoint with a mocked recommend_als function."""
     with patch("src.api.backend_api.predict_cf.recommend_als", return_value=[42, 43, 44]):
-        response = client.get("/recommend_als/1?n=3")
+        response = client.get("/als/recommend/1?n=3")
     assert response.status_code == 200
     data = response.json()
     assert isinstance(data, list)
     assert data == [42, 43, 44]
 
-def test_train_cf():
-    """Test the /train_cf endpoint with a mocked train_cf function."""
+def test_als_trigger_training():
+    """Test the /als/train endpoint with a mocked train_cf function."""
     with patch("src.api.backend_api.train_cf.train_cf") as mock_train:
-        response = client.post("/train_cf")
+        response = client.post("/als/train")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "retrained"

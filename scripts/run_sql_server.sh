@@ -1,4 +1,9 @@
 #!/bin/bash
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$SCRIPT_DIR/../"
+source "$PROJECT_DIR/.env"
+
 set -e
 
 docker-compose up -d

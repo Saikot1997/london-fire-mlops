@@ -1,11 +1,11 @@
 from fastapi import FastAPI, HTTPException, Depends, status, Request, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from typing import List, Annotated
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncConnection
 from sqlalchemy.sql import text as sql_text
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
-import pandas as pd
 import bcrypt
 import jwt
 import os
@@ -81,6 +81,18 @@ def check_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
 
 # --- Routes ---
+@app.get("/", tags=["Utility"])
+def root():
+    return {"message": "Welcome to the Movie Recommender API. Use /docs for API documentation."}
+
+@app.get("/health", tags=["Utility"])
+def health_check():
+    return {"status": "ok"}
+
+@app.get("/favicon.ico", tags=["Utility"])
+async def favicon():
+    return FileResponse("static/favicon.ico")
+
 @app.post("/auth/register", response_model=TokenResponse, summary="Register a new user", tags=["Authentication"])
 async def register_user(user: UserRegister, conn: AsyncConnection = Depends(get_db_conn)):
     if not user.username or not user.username.strip():
@@ -113,8 +125,8 @@ async def login_user(user: UserLogin, conn: AsyncConnection = Depends(get_db_con
         raise HTTPException(status_code=401, detail="Invalid credentials")
     return {"user_id": user_id, "token": create_jwt_token(user_id)}
 
-@app.get("/movie_details", tags=["Movies"])
-async def movies_info(movie_ids: List[int] = Query(...), conn: AsyncConnection = Depends(get_db_conn)):
+@app.get("/movies/details", tags=["Movies"])
+async def get_movie_details_by_id(movie_ids: List[int] = Query(...), conn: AsyncConnection = Depends(get_db_conn)):
     query = sql_text("""
         SELECT m.movieid, m.title, m.year, l.tmdbid
         FROM movies m JOIN links l ON m.movieid = l.movieid
@@ -124,8 +136,11 @@ async def movies_info(movie_ids: List[int] = Query(...), conn: AsyncConnection =
     records = result.fetchall()
     return [row._mapping for row in records]
 
-@app.get("/movies", tags=["Movies"])
-async def get_movies(n: int = 1000, conn: AsyncConnection = Depends(get_db_conn)):
+@app.get("/movies/list", tags=["Movies"])
+async def get_list_of_movies(
+    n: int = Query(1000, ge=0),  # <-- Add ge=0 for validation
+    conn: AsyncConnection = Depends(get_db_conn)
+):
     query = sql_text("""
         SELECT m.movieid, m.title, m.year, l.tmdbid
         FROM movies m JOIN links l ON m.movieid = l.movieid
@@ -136,8 +151,20 @@ async def get_movies(n: int = 1000, conn: AsyncConnection = Depends(get_db_conn)
     records = result.fetchall()
     return [row._mapping for row in records]
 
-@app.post("/update_rating", tags=["Ratings"])
-async def update_rating(payload: RatingIn, user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
+@app.get("/movies/search", response_model=List[dict], tags=["Movies"])
+async def search_movies_by_title(query: str = Query(..., min_length=1), user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
+    sql = sql_text("""
+        SELECT m.movieid, m.title, m.year, l.tmdbid
+        FROM movies m JOIN links l ON m.movieid = l.movieid
+        WHERE LOWER(m.title) LIKE :query AND l.tmdbid IS NOT NULL
+        LIMIT 5;
+    """)
+    result = await conn.execute(sql, {"query": f"%{query.lower()}%"})
+    records = result.fetchall()
+    return [row._mapping for row in records]
+
+@app.post("/ratings/update", tags=["Ratings"])
+async def update_user_rating(payload: RatingIn, user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
     query = sql_text("""
         INSERT INTO ratings (userId, movieId, rating, timestamp)
         VALUES (:user_id, :movie_id, :rating, :timestamp)
@@ -151,8 +178,8 @@ async def update_rating(payload: RatingIn, user_id: int = Depends(get_user_from_
     })
     return {"status": "success", "message": "Rating stored successfully"}
 
-@app.get("/all_user_ratings", tags=["Ratings"])
-async def get_user_ratings(user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
+@app.get("/ratings/user_all", tags=["Ratings"])
+async def get_all_user_ratings(user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
     query = sql_text("""
         SELECT m.title, m.year, r.rating, r.timestamp, m.movieid
         FROM ratings r
@@ -163,39 +190,19 @@ async def get_user_ratings(user_id: int = Depends(get_user_from_token), conn: As
     records = result.fetchall()
     return [row._mapping for row in records]
 
-@app.get("/get_user_rating", tags=["Ratings"])
-async def get_user_movie_rating(movie_id: int = Query(...), user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
+@app.get("/ratings/user", tags=["Ratings"])
+async def get_user_rating_by_movie_id(movie_id: int = Query(...), user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
     result = await conn.execute(sql_text("SELECT rating FROM ratings WHERE userid = :user_id AND movieid = :movie_id"), {
         "user_id": user_id, "movie_id": movie_id
     })
     row = result.fetchone()
     return {"rating": row[0]} if row else {"rating": None}
 
-@app.get("/search_movies", response_model=List[dict], tags=["Movies"])
-async def search_movies(query: str = Query(..., min_length=1), user_id: int = Depends(get_user_from_token), conn: AsyncConnection = Depends(get_db_conn)):
-    sql = sql_text("""
-        SELECT m.movieid, m.title, m.year, l.tmdbid
-        FROM movies m JOIN links l ON m.movieid = l.movieid
-        WHERE LOWER(m.title) LIKE :query AND l.tmdbid IS NOT NULL
-        LIMIT 5;
-    """)
-    result = await conn.execute(sql, {"query": f"%{query.lower()}%"})
-    records = result.fetchall()
-    return [row._mapping for row in records]
-
-@app.get("/recommend_als/{user_id}", response_model=List[int], tags=["Recommendations"])
-def recommend_als(user_id: int, n: int = Query(5)):
-    return predict_cf.recommend_als(user_id=user_id, n_movies=n)
-
-@app.post("/train_cf", tags=["Training"])
-def trigger_train():
+@app.post("/als/train", tags=["Model: Alternating Least Squares"])
+def als_trigger_training():
     train_cf.train_cf()
     return {"status": "retrained"}
 
-@app.get("/health", tags=["Utility"])
-def health_check():
-    return {"status": "ok"}
-
-@app.get("/", tags=["Utility"])
-def root():
-    return {"message": "Welcome to the Movie Recommender API. Use /docs for API documentation."}
+@app.get("/als/recommend/{user_id}", response_model=List[int], tags=["Model: Alternating Least Squares"])
+def als_user_recommendations(user_id: int, n: int = Query(5)):
+    return predict_cf.recommend_als(user_id=user_id, n_movies=n)

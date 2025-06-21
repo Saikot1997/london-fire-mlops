@@ -15,7 +15,7 @@ TMDB_API_KEY = os.getenv("TMDB_API_KEY")
 API_BASE_URL = os.getenv("API_URL", "http://localhost:8000")
 
 # ========== Streamlit Config ==========
-st.set_page_config(page_title="Movie Recommender", layout="wide")
+st.set_page_config(page_title="Movie Recommender", page_icon="static/favicon.ico", layout="wide")
 N_MOVIES_VOTE = 5
 N_ROWS_RECOMMEND = 2
 N_COLS_RECOMMEND = 5  # Total recommendations = N_ROWS_RECOMMEND * N_COLS_RECOMMEND
@@ -77,7 +77,7 @@ def register_user(reg_username, reg_pw1, reg_pw2):
                 
 @st.cache_data
 def get_movies_pool(n=N_MOVIES_POOL):
-    res = requests.get(f"{API_BASE_URL}/movies?n={n}")
+    res = requests.get(f"{API_BASE_URL}/movies/list?n={n}")
     return res.json() if res.ok else []
     
 @st.cache_data(show_spinner=False)
@@ -113,12 +113,12 @@ def insert_rating(user_id: int, movie_id: int, rating: float):
         "movie_id": movie_id,
         "rating": rating
     }
-    res = requests.post(f"{API_BASE_URL}/update_rating", json=payload, headers=st.session_state.request_headers)
+    res = requests.post(f"{API_BASE_URL}/ratings/update", json=payload, headers=st.session_state.request_headers)
     if not res.ok:
         st.error(f"Failed to store rating: {res.json().get('detail', 'Unknown error')}")
 
 def fetch_recommendations(user_id, n):
-    res = requests.get(f"{API_BASE_URL}/recommend_als/{user_id}?n={n}")
+    res = requests.get(f"{API_BASE_URL}/als/recommend/{user_id}?n={n}")
     return res.json() if res.ok else []
 
 def refresh_recommendations():
@@ -132,7 +132,7 @@ def reset_search():
     
 def get_user_rating(user_id, movie_id):
     res = requests.get(
-        f"{API_BASE_URL}/get_user_rating",
+        f"{API_BASE_URL}/ratings/user",
         params={"movie_id": movie_id},
         headers=st.session_state.request_headers
     )
@@ -146,7 +146,7 @@ def get_user_rating(user_id, movie_id):
 def display_user_ratings():
     st.subheader("📊 All Your Ratings")
 
-    res = requests.get(f"{API_BASE_URL}/all_user_ratings", headers=st.session_state.request_headers)
+    res = requests.get(f"{API_BASE_URL}/ratings/user_all", headers=st.session_state.request_headers)
     df_all_ratings = pd.DataFrame(res.json()) if res.ok else pd.DataFrame()
 
     if not df_all_ratings.empty:
@@ -173,7 +173,7 @@ def display_user_ratings():
     
 def run_search(query):
     headers = st.session_state.request_headers
-    res = requests.get(f"{API_BASE_URL}/search_movies", params={"query": query}, headers=headers)
+    res = requests.get(f"{API_BASE_URL}/movies/search", params={"query": query}, headers=headers)
 
     if res.ok:
         search_results = res.json()
@@ -336,7 +336,7 @@ def main():
         st.subheader("🎯 Recommended for you")
         if st.button("🔄 Update Recommendations"):
             with st.spinner("Retraining model..."):
-                requests.post(f"{API_BASE_URL}/train_cf")
+                requests.post(f"{API_BASE_URL}/als/train")
                 st.success("Model retrained successfully!")
             refresh_recommendations()
         
@@ -346,7 +346,7 @@ def main():
             # rated_ids = set(st.session_state.ratings.keys())
             # rec_ids = [mid for mid in rec_ids if mid not in rated_ids]
 
-            res = requests.get(f"{API_BASE_URL}/movie_details", params={"movie_ids": rec_ids})
+            res = requests.get(f"{API_BASE_URL}/movies/details", params={"movie_ids": rec_ids})
             if res.ok:
                 df_rec = pd.DataFrame(res.json())
             else:
