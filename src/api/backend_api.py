@@ -81,7 +81,15 @@ def check_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
 
 # --- Routes ---
-@app.get("/favicon.ico")
+@app.get("/", tags=["Utility"])
+def root():
+    return {"message": "Welcome to the Movie Recommender API. Use /docs for API documentation."}
+
+@app.get("/health", tags=["Utility"])
+def health_check():
+    return {"status": "ok"}
+
+@app.get("/favicon.ico", tags=["Utility"])
 async def favicon():
     return FileResponse("static/favicon.ico")
 
@@ -198,11 +206,3 @@ def als_trigger_training():
 @app.get("/als/recommend/{user_id}", response_model=List[int], tags=["Model: Alternating Least Squares"])
 def als_user_recommendations(user_id: int, n: int = Query(5)):
     return predict_cf.recommend_als(user_id=user_id, n_movies=n)
-
-@app.get("/health", tags=["Utility"])
-def health_check():
-    return {"status": "ok"}
-
-@app.get("/", tags=["Utility"])
-def root():
-    return {"message": "Welcome to the Movie Recommender API. Use /docs for API documentation."}

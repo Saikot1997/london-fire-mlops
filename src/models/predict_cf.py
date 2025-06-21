@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 import sys
 from pathlib import Path
+from typing import List
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.models.train_cf import train_cf
 
@@ -59,7 +60,7 @@ def create_sparse_user_vector(internal_ratings, num_items):
     return csr_matrix(row)
 
 
-def recommend_als(user_id=43, n_movies=5):
+def recommend_als(user_id=43, n_movies=5) -> List[int]:
     # return [i for i in range(1,n_movies+1)]
     project_dir = Path(__file__).resolve().parents[2]
     models_path = os.path.join(project_dir, "models")

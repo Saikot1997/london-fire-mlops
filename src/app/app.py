@@ -15,7 +15,7 @@ TMDB_API_KEY = os.getenv("TMDB_API_KEY")
 API_BASE_URL = os.getenv("API_URL", "http://localhost:8000")
 
 # ========== Streamlit Config ==========
-st.set_page_config(page_title="Movie Recommender", layout="wide")
+st.set_page_config(page_title="Movie Recommender", page_icon="static/favicon.ico", layout="wide")
 N_MOVIES_VOTE = 5
 N_ROWS_RECOMMEND = 2
 N_COLS_RECOMMEND = 5  # Total recommendations = N_ROWS_RECOMMEND * N_COLS_RECOMMEND
