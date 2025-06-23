@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from typing import List
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.models.train_cf import train_cf
+from src.models.train_als import train_als
 
 load_dotenv()
 
@@ -66,7 +66,7 @@ def recommend_als(user_id=43, n_movies=5) -> List[int]:
     models_path = os.path.join(project_dir, "models")
     model_file = os.path.join(models_path, "cf_als_model_bundle.pkl")
     if not os.path.exists(model_file):
-        train_cf()
+        train_als()
     
     with open(model_file, "rb") as f:
         bundle = pickle.load(f)
@@ -87,7 +87,7 @@ def recommend_als(user_id=43, n_movies=5) -> List[int]:
     user_vector = create_sparse_user_vector(internal_ratings, num_items=model.item_factors.shape[0])
 
     if user_id not in user_map:
-        # train_cf()
+        # train_als()
         return []  # or fallback to popularity-based recommendations
 
     internal_user_id = user_map[user_id]

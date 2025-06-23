@@ -11,7 +11,11 @@ import jwt
 import os
 import time
 
-from src.models import predict_cf, train_cf
+from src.models import train_als, recommend_als
+from src.models import train_knn, recommend_knn
+from src.models import train_svd, recommend_svd
+from src.models import train_tfidf, recommend_tfidf
+from src.models import train_hybrid, recommend_hybrid
 
 # --- Environment & App Setup ---
 load_dotenv()
@@ -198,11 +202,47 @@ async def get_user_rating_by_movie_id(movie_id: int = Query(...), user_id: int =
     row = result.fetchone()
     return {"rating": row[0]} if row else {"rating": None}
 
-@app.post("/als/train", tags=["Model: Alternating Least Squares"])
+@app.post("/als/train", tags=["Model: Alternating Least Squares (Implicit Package)"])
 def als_trigger_training():
-    train_cf.train_cf()
+    train_als.train_als()
     return {"status": "retrained"}
 
-@app.get("/als/recommend/{user_id}", response_model=List[int], tags=["Model: Alternating Least Squares"])
+@app.get("/als/recommend/{user_id}", response_model=List[int], tags=["Model: Alternating Least Squares (Implicit Package)"])
 def als_user_recommendations(user_id: int, n: int = Query(5)):
-    return predict_cf.recommend_als(user_id=user_id, n_movies=n)
+    return recommend_als.recommend_als(user_id=user_id, n_movies=n)
+
+@app.post("/knn/train", tags=["Model: KNNWithMeans (Scikit-Surprise)"])
+def knn_trigger_training():
+    train_knn.train_knn()
+    return {"status": "retrained"}
+
+@app.get("/knn/recommend/{user_id}", response_model=List[int], tags=["Model: KNNWithMeans (Scikit-Surprise)"])
+def knn_user_recommendations(user_id: int, n: int = Query(5)):
+    return recommend_knn.recommend_knn(user_id=user_id, n_movies=n)
+
+@app.post("/svd/train", tags=["Model: Support Vector Machine (Scikit-Surprise)"])
+def svd_trigger_training():
+    train_svd.train_svd()
+    return {"status": "retrained"}
+
+@app.get("/svd/recommend/{user_id}", response_model=List[int], tags=["Model: Support Vector Machine (Scikit-Surprise)"])
+def svd_user_recommendations(user_id: int, n: int = Query(5)):
+    return recommend_svd.recommend_svd(user_id=user_id, n_movies=n)
+
+@app.post("/tfidf/train", tags=["Model: TF-IDF Vectorizer (Scikit-learn)"])
+def tfidf_trigger_training():
+    train_tfidf.train_tfidf()
+    return {"status": "retrained"}
+
+@app.get("/tfidf/recommend/{user_id}", response_model=List[int], tags=["Model: TF-IDF Vectorizer (Scikit-learn)"])
+def tfidf_user_recommendations(user_id: int, n: int = Query(5)):
+    return recommend_tfidf.recommend_cbf(user_id=user_id, n_movies=n)
+
+@app.post("/hybrid/train", tags=["Hybrid Model: SVD + TF-IDF Vectorizer"])
+def hybrid_trigger_training():
+    train_hybrid.train_hybrid()
+    return {"status": "retrained"}
+
+@app.get("/hybrid/recommend/{user_id}", response_model=List[int], tags=["Hybrid Model: SVD + TF-IDF Vectorizer"])
+def hybrid_user_recommendations(user_id: int, n: int = Query(5)):
+    return recommend_hybrid.hybrid_recommend(user_id=user_id, n_movies=n)
