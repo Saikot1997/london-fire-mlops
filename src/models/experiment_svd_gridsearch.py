@@ -1,14 +1,14 @@
 import os
 from pathlib import Path
 import pandas as pd
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
-
 from surprise import SVD, Dataset, Reader
 from surprise.model_selection import GridSearchCV
 from surprise.model_selection import train_test_split  # Make sure this import is at the top
-
 from collections import defaultdict
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 
 def precision_at_k(predictions, k=10, threshold=3.5):
     """Precision@K: relevant = prediction ≥ threshold"""
@@ -54,23 +54,6 @@ def mean_average_precision_at_k(predictions, k=10, threshold=3.5):
 
     return sum(mapk_scores) / len(mapk_scores) if mapk_scores else 0.0
 
-
-# Load environment variables
-load_dotenv()
-
-# DB config
-DB_CONFIG = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432))
-)
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}"
-    )
 
 def fetch_ratings():
     engine = get_engine()

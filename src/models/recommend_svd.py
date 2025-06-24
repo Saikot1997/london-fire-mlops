@@ -1,33 +1,18 @@
 import os
 import pickle
-from pathlib import Path
-import sys
 from typing import List
 
 import pandas as pd
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from surprise import SVD, Trainset
+
+import sys
+from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 from src.models.train_svd import train_svd
 
-# Load environment
-load_dotenv()
-
-
-# Database config
-DB_CONFIG = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432))
-)
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}"
-    )
 
 def get_user_ratings_from_db(user_id, engine):
     query = """

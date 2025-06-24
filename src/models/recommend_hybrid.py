@@ -8,6 +8,7 @@ from sklearn.metrics.pairwise import linear_kernel
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.models.recommend_svd import get_engine
 
+
 def get_titles_for_ids(movie_ids):
     engine = get_engine()
     # Prepare the query with placeholders

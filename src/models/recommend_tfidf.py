@@ -1,32 +1,16 @@
-import os
 import pickle
-from pathlib import Path
 from typing import List
 
 import pandas as pd
 import numpy as np
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
 from sklearn.metrics.pairwise import linear_kernel
+
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 from src.models.train_tfidf import train_tfidf
 
-load_dotenv()
-
-DB = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432)),
-)
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB['user']}:{DB['password']}@{DB['host']}:{DB['port']}/{DB['dbname']}"
-    )
 
 def recommend_cbf(user_id: int, n_movies: int = 5) -> List[int]:
     models_path = Path(__file__).resolve().parents[2] / "models"

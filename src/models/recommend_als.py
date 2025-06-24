@@ -4,38 +4,17 @@ import pickle
 from pathlib import Path
 import os
 import pandas as pd
-import psycopg2
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
 import sys
 from pathlib import Path
 from typing import List
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.models.train_als import train_als
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 
-load_dotenv()
-
-DB_CONFIG = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432))
-)
-
-def connect_db():
-    dsn = (
-        f"dbname={DB_CONFIG['dbname']} "
-        f"user={DB_CONFIG['user']} "
-        f"password={DB_CONFIG['password']} "
-        f"host={DB_CONFIG['host']} "
-        f"port={DB_CONFIG['port']}"
-    )
-    return psycopg2.connect(dsn)
-
-def get_engine():
-    return create_engine(f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}")
-    
+  
 def get_user_ratings_from_db(user_id, engine):
     query = """
         SELECT movieId, rating

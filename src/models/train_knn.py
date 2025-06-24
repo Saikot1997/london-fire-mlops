@@ -1,31 +1,16 @@
 import os
 import pickle
-from pathlib import Path
-import sys
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
 
 import pandas as pd
 from surprise import Dataset, Reader, KNNWithMeans, Trainset
 from surprise.model_selection import train_test_split
 
+import sys
+from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 from src.models.workarounds import precision_at_k, mean_average_precision_at_k
 
-load_dotenv()
-
-DB_CONFIG = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432))
-)
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}"
-    )
 
 def train_knn():
     # Load ratings from DB

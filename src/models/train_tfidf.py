@@ -1,25 +1,12 @@
-import os
 import pickle
-from pathlib import Path
 import pandas as pd
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-load_dotenv()
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 
-DB = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432)),
-)
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB['user']}:{DB['password']}@{DB['host']}:{DB['port']}/{DB['dbname']}"
-    )
 
 def train_tfidf():
     engine = get_engine()

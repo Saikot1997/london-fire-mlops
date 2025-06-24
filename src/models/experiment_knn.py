@@ -2,25 +2,10 @@ import os
 from surprise import Dataset, Reader, KNNWithMeans
 from surprise.model_selection import GridSearchCV
 import pandas as pd
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
-
-# Load environment variables
-load_dotenv()
-
-# Database config
-DB_CONFIG = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432))
-)
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}"
-    )
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 
 def fetch_ratings():
     engine = get_engine()

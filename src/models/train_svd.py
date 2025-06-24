@@ -1,28 +1,13 @@
 import os
 import pickle
-from pathlib import Path
-import sys
-
 import pandas as pd
-from dotenv import load_dotenv
-from sqlalchemy import create_engine
 from surprise import SVD, Dataset, Reader
 
-load_dotenv()
+import sys
+from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
+from src.data.db import get_engine
 
-DB_CONFIG = dict(
-    dbname=os.getenv("DB_NAME"),
-    user=os.getenv("DB_USER"),
-    password=os.getenv("DB_PASSWORD"),
-    host=os.getenv("DB_HOST", "localhost"),
-    port=int(os.getenv("DB_PORT", 5432))
-)
-
-def get_engine():
-    return create_engine(
-        f"postgresql+psycopg2://{DB_CONFIG['user']}:{DB_CONFIG['password']}@{DB_CONFIG['host']}:{DB_CONFIG['port']}/{DB_CONFIG['dbname']}"
-    )
 
 def train_svd():
     engine = get_engine()
