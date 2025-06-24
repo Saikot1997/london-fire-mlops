@@ -9,10 +9,7 @@ from pathlib import Path
 from typing import List
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.models.train_als import train_als
-import sys
-from pathlib import Path
-sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 
   
 def get_user_ratings_from_db(user_id, engine):

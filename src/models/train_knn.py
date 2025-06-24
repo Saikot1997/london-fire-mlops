@@ -8,7 +8,7 @@ from surprise.model_selection import train_test_split
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 from src.models.workarounds import precision_at_k, mean_average_precision_at_k
 
 

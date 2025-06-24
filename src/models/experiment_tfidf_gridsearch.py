@@ -14,7 +14,7 @@ from datetime import datetime
 
 # Load project root
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 
 # Load environment variables
 load_dotenv()

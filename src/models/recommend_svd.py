@@ -10,7 +10,7 @@ from surprise import SVD, Trainset
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 from src.models.train_svd import train_svd
 
 
@@ -56,18 +56,18 @@ def recommend_svd(user_id=10003, n_movies=5) -> List[int]:
     predictions.sort(key=lambda x: x[1], reverse=True)
     top_predictions = predictions[:n_movies]
 
-    engine = get_engine()
-    movie_ids = tuple(int(mid) for mid, _ in top_predictions)
-    movie_df = pd.read_sql(
-        f"SELECT movieid, title FROM movies WHERE movieid IN {movie_ids}",
-        con=engine
-    ).set_index("movieid")
+    # engine = get_engine()
+    # movie_ids = tuple(int(mid) for mid, _ in top_predictions)
+    # movie_df = pd.read_sql(
+    #     f"SELECT movieid, title FROM movies WHERE movieid IN {movie_ids}",
+    #     con=engine
+    # ).set_index("movieid")
 
-    print(f"Top {len(top_predictions)} recommendations for user {user_id}:")
-    for movie_id, est_rating in top_predictions:
-        movie_id_int = int(movie_id)
-        title = movie_df.loc[movie_id_int, "title"] if movie_id_int in movie_df.index else "Unknown"
-        print(f"{title} (Movie ID: {movie_id_int}) — Estimated Rating: {est_rating:.2f}")
+    # print(f"Top {len(top_predictions)} recommendations for user {user_id}:")
+    # for movie_id, est_rating in top_predictions:
+    #     movie_id_int = int(movie_id)
+    #     title = movie_df.loc[movie_id_int, "title"] if movie_id_int in movie_df.index else "Unknown"
+    #     print(f"{title} (Movie ID: {movie_id_int}) — Estimated Rating: {est_rating:.2f}")
 
     return [int(mid) for mid, _ in top_predictions]
 

@@ -5,7 +5,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 from src.models.experiment_tfidf_gridsearch import get_best_tfidf_run
 
 def train_tfidf():
@@ -20,7 +20,7 @@ def train_tfidf():
     df = pd.read_sql(query, con=engine)
 
     params = {
-        'n_gram_range': (1, 2), 
+        'ngram_range': (1, 2), 
         'min_df': 1, 
         'max_df': 0.8
     }

@@ -205,7 +205,7 @@ def display_movie_card(movie: dict, idx: Optional[int] = None, allow_rating: boo
     if poster_url:
         st.image(poster_url, use_container_width=True)
     else:
-        st.image("https://via.placeholder.com/300x450?text=No+Image", use_container_width=True)
+        st.image(os.path.join(os.path.dirname(__file__), "assets", "no_poster.jpg"), use_container_width=True)
 
     # TMDb rating
     if rating_val is not None:

@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import connect_db
+from src.data.db_utils import connect_db
 
 CHUNKSIZE = 10_000
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "ml-latest-small"
