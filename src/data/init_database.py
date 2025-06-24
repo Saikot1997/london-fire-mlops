@@ -8,7 +8,7 @@ import bcrypt
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine, connect_db
+from src.data.db_utils import get_engine, connect_db
 from src.data.update_database import update_database
 
 # TO DO: Remove hard coded dataset name

@@ -14,7 +14,7 @@ threadpool_limits(1, "blas")
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 # from implicit.evaluation import precision_at_k, mean_average_precision_at_k
 from src.models.workarounds import precision_at_k, mean_average_precision_at_k
 

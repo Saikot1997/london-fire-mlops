@@ -6,8 +6,8 @@ from surprise import SVD, Dataset, Reader
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
-from src.models.experiment_svd_gridsearch import get_best_svd_params, get_best_model_and_params
+from src.data.db_utils import get_engine
+from src.models.experiment_svd_gridsearch import get_best_model_and_params
 
 
 

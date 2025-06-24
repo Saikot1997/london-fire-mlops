@@ -8,7 +8,7 @@ from sklearn.metrics.pairwise import linear_kernel
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 from src.models.train_tfidf import train_tfidf
 
 
@@ -48,9 +48,9 @@ def recommend_tfidf(user_id: int, n_movies: int = 5) -> List[int]:
     recommended_titles = titles[top_idx]
     scores = cosine_sim[top_idx]
 
-    print(f"\nTop {n_movies} content-based recommendations for user {user_id}:")
-    for mid, title, score in zip(recommended_ids, recommended_titles, scores):
-        print(f"{title} (MovieId {mid}) — Score: {score:.4f}")
+    # print(f"\nTop {n_movies} content-based recommendations for user {user_id}:")
+    # for mid, title, score in zip(recommended_ids, recommended_titles, scores):
+    #     print(f"{title} (MovieId {mid}) — Score: {score:.4f}")
 
     return recommended_ids.tolist()
 

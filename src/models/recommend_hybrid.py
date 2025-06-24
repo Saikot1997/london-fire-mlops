@@ -81,10 +81,10 @@ def hybrid_recommend(user_id, n_movies=10, alpha=0.5):
     recommended_ids = candidate_movie_ids[top_idx]
     recommended_scores = final_scores[top_idx]
     
-    id_to_title = get_titles_for_ids([str(mid) for mid in recommended_ids])
-    for mid, score in zip(recommended_ids, recommended_scores):
-        title = id_to_title.get(str(mid), "Unknown Title")
-        print(f"{title} (MovieId {mid}) — Hybrid Score: {score:.4f}")
+    # id_to_title = get_titles_for_ids([str(mid) for mid in recommended_ids])
+    # for mid, score in zip(recommended_ids, recommended_scores):
+    #     title = id_to_title.get(str(mid), "Unknown Title")
+    #     print(f"{title} (MovieId {mid}) — Hybrid Score: {score:.4f}")
 
     return recommended_ids.tolist()
 

@@ -8,7 +8,7 @@ from surprise import KNNWithMeans, Trainset
 
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.models.train_als import train_als
-from src.data.db import get_engine
+from src.data.db_utils import get_engine
 
 
 def get_user_ratings_from_db(user_id, engine):
@@ -59,12 +59,12 @@ def recommend_knn(user_id=42, n_movies=5) -> List[int]:
         con=engine
     ).set_index("movieid")
 
-    # Display recommendations
-    print(f"Top {len(top_predictions)} recommendations for user {user_id}:")
-    for movie_id, est_rating in top_predictions:
-        movie_id_int = int(movie_id)
-        title = movie_df.loc[movie_id_int, "title"] if movie_id_int in movie_df.index else "Unknown"
-        print(f"{title} (Movie ID: {movie_id_int}) — Estimated Rating: {est_rating:.2f}")
+    # # Display recommendations
+    # print(f"Top {len(top_predictions)} recommendations for user {user_id}:")
+    # for movie_id, est_rating in top_predictions:
+    #     movie_id_int = int(movie_id)
+    #     title = movie_df.loc[movie_id_int, "title"] if movie_id_int in movie_df.index else "Unknown"
+    #     print(f"{title} (Movie ID: {movie_id_int}) — Estimated Rating: {est_rating:.2f}")
 
     return [int(mid) for mid, _ in top_predictions]
 
