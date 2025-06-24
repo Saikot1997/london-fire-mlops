@@ -236,7 +236,7 @@ def tfidf_trigger_training():
 
 @app.get("/tfidf/recommend/{user_id}", response_model=List[int], tags=["Model: TF-IDF Vectorizer (Scikit-learn)"])
 def tfidf_user_recommendations(user_id: int, n: int = Query(5)):
-    return recommend_tfidf.recommend_cbf(user_id=user_id, n_movies=n)
+    return recommend_tfidf.recommend_tfidf(user_id=user_id, n_movies=n)
 
 @app.post("/hybrid/train", tags=["Hybrid Model: SVD + TF-IDF Vectorizer"])
 def hybrid_trigger_training():

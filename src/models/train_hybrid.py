@@ -5,7 +5,7 @@ from src.models.train_tfidf import train_tfidf
 
 def train_hybrid():
     """
-    Train the hybrid recommender system by training both SVD and CBF models.
+    Train the hybrid recommender system by training both SVD (collaborative filter) and TF-IDF (content based filter) models.
     """
     train_svd()
     train_tfidf()

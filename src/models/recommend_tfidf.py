@@ -12,9 +12,9 @@ from src.data.db import get_engine
 from src.models.train_tfidf import train_tfidf
 
 
-def recommend_cbf(user_id: int, n_movies: int = 5) -> List[int]:
+def recommend_tfidf(user_id: int, n_movies: int = 5) -> List[int]:
     models_path = Path(__file__).resolve().parents[2] / "models"
-    model_file = models_path / "cbf_model_bundle.pkl"
+    model_file = models_path / "tfidf_model_bundle.pkl"
 
     if not model_file.exists():
         train_tfidf()
@@ -55,4 +55,4 @@ def recommend_cbf(user_id: int, n_movies: int = 5) -> List[int]:
     return recommended_ids.tolist()
 
 if __name__ == "__main__":
-    recommend_cbf(10003, n_movies=5)
+    recommend_tfidf(10003, n_movies=5)

@@ -32,10 +32,10 @@ def train_tfidf():
 
     models_path = Path(__file__).resolve().parents[2] / "models"
     models_path.mkdir(exist_ok=True)
-    with open(models_path / "cbf_model_bundle.pkl", "wb") as f:
+    with open(models_path / "tfidf_model_bundle.pkl", "wb") as f:
         pickle.dump(bundle, f)
 
-    print(f"CBF model trained on {len(df)} movies. Saved to cbf_model_bundle.pkl.")
+    print(f"TF-IDF (CBF) model trained on {len(df)} movies. Saved to tfidf_model_bundle.pkl.")
 
 if __name__ == "__main__":
     train_tfidf()
