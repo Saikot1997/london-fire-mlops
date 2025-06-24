@@ -220,12 +220,12 @@ def knn_trigger_training():
 def knn_user_recommendations(user_id: int, n: int = Query(5)):
     return recommend_knn.recommend_knn(user_id=user_id, n_movies=n)
 
-@app.post("/svd/train", tags=["Model: Support Vector Machine (Scikit-Surprise)"])
+@app.post("/svd/train", tags=["Model: Singular Value Decomposition (Scikit-Surprise)"])
 def svd_trigger_training():
     train_svd.train_svd()
     return {"status": "retrained"}
 
-@app.get("/svd/recommend/{user_id}", response_model=List[int], tags=["Model: Support Vector Machine (Scikit-Surprise)"])
+@app.get("/svd/recommend/{user_id}", response_model=List[int], tags=["Model: Singular Value Decomposition (Scikit-Surprise)"])
 def svd_user_recommendations(user_id: int, n: int = Query(5)):
     return recommend_svd.recommend_svd(user_id=user_id, n_movies=n)
 
