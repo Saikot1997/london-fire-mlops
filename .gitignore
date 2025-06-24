@@ -96,3 +96,7 @@ target/
 notebooks/playground*
 
 models/*
+src/data/data_statistics.ipynb
+
+logs/
+mlruns/

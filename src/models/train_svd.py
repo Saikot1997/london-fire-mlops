@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.data.db import get_engine
+from src.models.experiment_svd_gridsearch import get_best_svd_params
 
 
 def train_svd():
@@ -20,7 +21,10 @@ def train_svd():
     trainset = data.build_full_trainset()
     
     # params = {'n_factors': 100, 'n_epochs': 20, 'lr_all': 0.005, 'reg_all': 0.02}
-    params = {'n_factors': 100, 'n_epochs': 30, 'lr_all': 0.01, 'reg_all': 0.05}
+    # params = {'n_factors': 100, 'n_epochs': 30, 'lr_all': 0.01, 'reg_all': 0.05}
+    # Get best parameters (or default)
+    params = get_best_svd_params()
+    print(f"best params: {params}")
     algo = SVD(**params, biased=True)
     algo.fit(trainset)
 

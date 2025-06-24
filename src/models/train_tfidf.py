@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.data.db import get_engine
-
+from src.models.experiment_tfidf_gridsearch import get_best_tfidf_run
 
 def train_tfidf():
     engine = get_engine()
@@ -19,8 +19,23 @@ def train_tfidf():
     """
     df = pd.read_sql(query, con=engine)
 
-    # Create a TF-IDF matrix from genres text
-    vectorizer = TfidfVectorizer()
+    params = {
+        'n_gram_range': (1, 2), 
+        'min_df': 1, 
+        'max_df': 0.8
+    }
+    
+    # # get best parameters from grid search
+    # best_params, run_id = get_best_tfidf_run()
+    # # Convert stringified values back to Python types
+    # import ast
+    # params = {
+    #     "ngram_range": ast.literal_eval(params["ngram_range"]),
+    #     "min_df": int(params["min_df"]),
+    #     "max_df": float(params["max_df"])
+    # }
+
+    vectorizer = TfidfVectorizer(**params)
     tfidf = vectorizer.fit_transform(df["genres"])
 
     bundle = {
