@@ -12,7 +12,7 @@ from typing import Optional
 load_dotenv()
 
 TMDB_API_KEY = os.getenv("TMDB_API_KEY")
-API_BASE_URL = os.getenv("API_URL", "http://localhost:8000")
+API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000")
 
 # ========== Streamlit Config ==========
 st.set_page_config(page_title="Movie Recommender", page_icon="static/favicon.ico", layout="wide")
@@ -118,7 +118,8 @@ def insert_rating(user_id: int, movie_id: int, rating: float):
         st.error(f"Failed to store rating: {res.json().get('detail', 'Unknown error')}")
 
 def fetch_recommendations(user_id, n):
-    res = requests.get(f"{API_BASE_URL}/als/recommend/{user_id}?n={n}")
+    # res = requests.get(f"{API_BASE_URL}/als/recommend/{user_id}?n={n}")
+    res = requests.get(f"{API_BASE_URL}/{st.session_state.model}/recommend/{user_id}?n={n}")
     return res.json() if res.ok else []
 
 def refresh_recommendations():
@@ -269,6 +270,8 @@ def main():
         st.session_state.jwt_token = ""
     if "request_headers" not in st.session_state:
         st.session_state.request_headers = {}
+    if "model" not in st.session_state:
+        st.session_state.model = "hybrid"
         
     # ========== Login ==========
     if "logged_in" not in st.session_state:
@@ -334,9 +337,20 @@ def main():
         
         ### Recommendations Section
         st.subheader("🎯 Recommended for you")
+        st.subheader("Model Selection")
+        # Show the radio and bind it to the session state
+        st.radio(
+            "Choose recommendation model:",
+            options=["hybrid", "als", "knn", "svd", "tfidf"],
+            index=["hybrid", "als", "knn", "svd", "tfidf"].index(st.session_state.model),
+            key="model",
+            horizontal=True,
+            on_change=refresh_recommendations()
+        )
         if st.button("🔄 Update Recommendations"):
             with st.spinner("Retraining model..."):
-                requests.post(f"{API_BASE_URL}/als/train")
+                # requests.post(f"{API_BASE_URL}/als/train")
+                requests.post(f"{API_BASE_URL}/{st.session_state.model}/train")
                 st.success("Model retrained successfully!")
             refresh_recommendations()
         
