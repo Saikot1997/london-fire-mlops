@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.data.db import get_engine
-from src.models.experiment_svd_gridsearch import get_best_svd_params
+from src.models.experiment_svd_gridsearch import get_best_svd_params, get_best_model_and_params
+
 
 
 def train_svd():
@@ -23,17 +24,18 @@ def train_svd():
     # params = {'n_factors': 100, 'n_epochs': 20, 'lr_all': 0.005, 'reg_all': 0.02}
     # params = {'n_factors': 100, 'n_epochs': 30, 'lr_all': 0.01, 'reg_all': 0.05}
     # Get best parameters (or default)
-    params = get_best_svd_params()
-    print(f"best params: {params}")
-    algo = SVD(**params, biased=True)
-    algo.fit(trainset)
+    # params = get_best_svd_params()
+    model, params = get_best_model_and_params("SurpriseSVD", metric_name="rmse")
+    print(f"Retraining SVD with best params: {params}")
+    model = SVD(**params, biased=True)
+    model.fit(trainset)
 
     project_dir = Path(__file__).resolve().parents[2]
     models_path = os.path.join(project_dir, "models")
     os.makedirs(models_path, exist_ok=True)
 
     bundle = {
-        "model": algo,
+        "model": model,
         "trainset": trainset,
     }
 

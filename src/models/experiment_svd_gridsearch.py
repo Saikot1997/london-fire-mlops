@@ -6,14 +6,18 @@ from surprise.model_selection import GridSearchCV
 from surprise.model_selection import train_test_split
 from collections import defaultdict
 import mlflow
+from mlflow import MlflowClient
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.data.db import get_engine
+from src.models.register_model import register_model, get_model_uri
 from dotenv import load_dotenv
 import pickle
 from itertools import product
 from datetime import datetime
+import requests
+from tempfile import TemporaryDirectory
 
 # Load environment variables
 load_dotenv()
@@ -136,7 +140,8 @@ def run_grid_search():
 
 def get_best_svd_params(
     experiment_name="SVD_Grid_Search_Experiment",
-    fallback_params=None
+    fallback_params=None,
+    timeout_seconds=5
 ):
     if fallback_params is None:
         fallback_params = {
@@ -147,36 +152,41 @@ def get_best_svd_params(
             "random_state": 42
         }
 
-    client = mlflow.MlflowClient()
-    experiment = client.get_experiment_by_name(experiment_name)
-    if experiment is None:
-        print(f"⚠️ No experiment named '{experiment_name}' found. Using fallback parameters.")
-        return fallback_params
-
-    runs = client.search_runs(
-        experiment_ids=[experiment.experiment_id],
-        order_by=["metrics.rmse ASC"],
-        max_results=1
-    )
-
-    if not runs:
-        print(f"⚠️ No successful runs found in experiment '{experiment_name}'. Using fallback.")
-        return fallback_params
-
-    best_run = runs[0]
-    params = best_run.data.params
-
-    # Convert types (MLflow logs everything as strings)
     try:
+        # Quick check: is the server up?
+        mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+        ping_url = mlflow.get_tracking_uri().rstrip("/") + "/api/2.0/mlflow/experiments/list"
+        requests.get(ping_url, timeout=timeout_seconds)
+
+        client = MlflowClient()
+        experiment = client.get_experiment_by_name(experiment_name)
+        if experiment is None:
+            print(f"⚠️ No experiment named '{experiment_name}' found. Using fallback parameters.")
+            return fallback_params
+
+        runs = client.search_runs(
+            experiment_ids=[experiment.experiment_id],
+            order_by=["metrics.rmse ASC"],
+            max_results=1
+        )
+
+        if not runs:
+            print(f"⚠️ No successful runs found in experiment '{experiment_name}'. Using fallback.")
+            return fallback_params
+
+        best_run = runs[0]
+        params = best_run.data.params
+
         return {
             "n_factors": int(params["n_factors"]),
             "n_epochs": int(params["n_epochs"]),
             "lr_all": float(params["lr_all"]),
             "reg_all": float(params["reg_all"]),
-            "random_state": int(params.get("random_state", 42))  # default if missing
+            "random_state": int(params.get("random_state", 42))
         }
+
     except Exception as e:
-        print(f"⚠️ Error parsing parameters from MLflow: {e}. Falling back.")
+        print(f"⚠️ MLflow unreachable or failed. Using fallback parameters. Reason: {e}")
         return fallback_params
     
 
@@ -197,8 +207,153 @@ def ensure_valid_experiment(base_name: str) -> str:
     return base_name
 
 
+def register_and_promote_model(run_info, artifact_path="models", model_name="Best_SVD_Model"):
+    # model_uri = f"runs:/{run_info.run_id}/{artifact_path}/svd_model.pkl"
+    model_uri = str(get_model_savepath(run_info.experiment_id, run_info.run_id))
+    print(model_uri)
+    # model_uri = f"runs:/{run_info.run_id}/artifacts/models/svd_model.pkl",
+    client = MlflowClient()
+
+    # Register the model
+    result = mlflow.register_model(model_uri=model_uri, name=model_name)
+    version = result.version
+
+    # Remove previous "best_model=true" tag from older versions
+    for mv in client.search_model_versions(f"name='{model_name}'"):
+        if mv.version != version:
+            tags = mv.tags
+            if tags.get("best_model") == "true":
+                client.delete_model_version_tag(model_name, mv.version, "best_model")
+
+    # Tag the new version as best
+    client.set_model_version_tag(model_name, version, "best_model", "true")
+    print(f"✅ Registered and tagged version {version} of model '{model_name}' as best_model=true")
+
+
+def get_model_savepath(experiment_id, run_id):
+    return Path(str(Path(__file__).resolve().parents[2])) / "mlruns" / experiment_id / run_id / "artifacts" / "svd_model.pkl"
+
+class SurpriseSVDWrapper(mlflow.pyfunc.PythonModel):
+    def load_context(self, context):
+        with open(context.artifacts["svd_model"], "rb") as f:
+            self.model = pickle.load(f)
+    def predict(self, context, model_input):
+        # model_input should be a DataFrame with columns: user, item
+        return [self.model.predict(row["user"], row["item"]).est for _, row in model_input.iterrows()]
+
+def register_best_model(best_model, best_params, best_rmse, experiment_name="SVD_Grid_Search_Experiment"):
+    mlflow.set_experiment(experiment_name)
+    with mlflow.start_run(run_name="best_model") as run:
+        mlflow.log_params(best_params)
+        mlflow.log_metric("rmse", best_rmse)
+        model_path = "svd_best_model.pkl"
+        with open(model_path, "wb") as f:
+            pickle.dump(best_model, f)
+        # Log as a pyfunc model
+        mlflow.pyfunc.log_model(
+            artifact_path="model",
+            python_model=SurpriseSVDWrapper(),
+            artifacts={"svd_model": model_path}
+        )
+        model_uri = f"runs:/{run.info.run_id}/model"
+        mlflow.register_model(model_uri, "SurpriseSVD", tags={"best_model": "true"})
+        print(f"✅ Registered best model (RMSE={best_rmse:.4f}) as 'SurpriseSVD'")
+        
+
+def get_latest_rmse(model_name):
+    client = MlflowClient()
+    # Fetch all versions, sorted by version number descending
+    versions = client.search_model_versions(f"name='{model_name}'")
+    if not versions:
+        return None  # No previous model registered
+    # Get latest version (highest version number)
+    latest = max(versions, key=lambda v: int(v.version))
+    # Fetch run metrics
+    run = client.get_run(latest.run_id)
+    return run.data.metrics.get("rmse")
+
+def register_best_model_if_better(best_model, best_params, best_rmse, experiment_name="SVD_Grid_Search_Experiment", model_name="SurpriseSVD"):
+    mlflow.set_experiment(experiment_name)
+    previous_rmse = get_latest_rmse(model_name)
+    print(f"Previous best RMSE: {previous_rmse}")
+    print(f"New model RMSE: {best_rmse}")
+    # If no previous model or new model is better, register it
+    if previous_rmse is None or best_rmse < previous_rmse:
+        with mlflow.start_run(run_name="best_model") as run:
+            mlflow.log_params(best_params)
+            mlflow.log_metric("rmse", best_rmse)
+            # Save and log as pyfunc model (see previous answer)
+            import pickle
+            class SurpriseSVDWrapper(mlflow.pyfunc.PythonModel):
+                def load_context(self, context):
+                    with open(context.artifacts["svd_model"], "rb") as f:
+                        self.model = pickle.load(f)
+                def predict(self, context, model_input):
+                    return [self.model.predict(row["user"], row["item"]).est for _, row in model_input.iterrows()]
+            model_path = "svd_best_model.pkl"
+            with open(model_path, "wb") as f:
+                pickle.dump(best_model, f)
+            mlflow.pyfunc.log_model(
+                artifact_path="model",
+                python_model=SurpriseSVDWrapper(),
+                artifacts={"svd_model": model_path}
+            )
+            model_uri = f"runs:/{run.info.run_id}/model"
+            mlflow.register_model(model_uri, model_name)
+            print(f"✅ Registered new best model (RMSE={best_rmse:.4f}) as '{model_name}'")
+    else:
+        print("🚫 New model is not better. Registration skipped.")
+        
+def cast_params(params):
+    # Define your expected parameter types
+    param_types = {
+        'reg_all': float,
+        'n_factors': int,
+        'lr_all': float,
+        'n_epochs': int
+    }
+    casted = {}
+    for k, v in params.items():
+        if k in param_types:
+            casted[k] = param_types[k](v)
+        else:
+            casted[k] = v  # fallback: keep as string
+    return casted
+
+def get_best_model_and_params(model_name="SurpriseSVD", metric_name="rmse") -> tuple:
+    client = MlflowClient()
+    # Get all versions of the registered model
+    versions = client.search_model_versions(f"name='{model_name}'")
+    best_version = None
+    best_metric = None
+    best_params = None
+
+    for v in versions:
+        run = client.get_run(v.run_id)
+        metric = run.data.metrics.get(metric_name)
+        if metric is not None:
+            if (best_metric is None) or (metric < best_metric):
+                best_metric = metric
+                best_version = v
+                best_params = cast_params(run.data.params)
+
+    if best_version is not None:
+        # print(f"Best model version: {best_version.version}")
+        # print(f"Run ID: {best_version.run_id}")
+        # print(f"Best {metric_name}: {best_metric}")
+        # print("Parameters:")
+        # for k, v in best_params.items():
+            # print(f"  {k}: {v}")
+        # print(f"Model URI: models:/{model_name}/{best_version.version}")        
+        return best_version, best_params
+    else:
+        print("No model version with the specified metric found.")
+        return None, None
+    
+
 def run_grid_search_with_mlflow():
     
+    MODEL_NAME = "SurpriseSVD"
     EXPERIMENT_NAME = "SVD_Grid_Search_Experiment"
     
     # Set up MLflow tracking
@@ -224,17 +379,26 @@ def run_grid_search_with_mlflow():
 
     trainset, testset = train_test_split(data, test_size=0.2, random_state=42)
 
+    # param_grid = {
+    #     'n_factors': [50, 100, 150],
+    #     'n_epochs': [20, 30, 50],
+    #     'lr_all': [0.001, 0.005, 0.01],
+    #     'reg_all': [0.005, 0.02, 0.05, 0.1],
+    #     'random_state': [42],
+    # }
+    
     param_grid = {
-        'n_factors': [50, 100, 150],
-        'n_epochs': [20, 30, 50],
-        'lr_all': [0.001, 0.005, 0.01],
-        'reg_all': [0.005, 0.02, 0.05, 0.1],
+        'n_factors': [150],
+        'n_epochs': [50],
+        'lr_all': [0.01],
+        'reg_all': [0.1],
         'random_state': [42],
     }
 
     best_rmse = float('inf')
     best_model = None
     best_params = None
+    best_run_info = None
 
     for n_factors, n_epochs, lr_all, reg_all, random_state in product(
         param_grid['n_factors'],
@@ -243,7 +407,7 @@ def run_grid_search_with_mlflow():
         param_grid['reg_all'],
         param_grid['random_state']
     ):
-        with mlflow.start_run():
+        with mlflow.start_run() as run:
             mlflow.log_params({
                 "n_factors": n_factors,
                 "n_epochs": n_epochs,
@@ -273,6 +437,18 @@ def run_grid_search_with_mlflow():
                 "precision_at_10": prec,
                 "map_at_10": mapk
             })
+            
+
+            # model_savepath = get_model_savepath(run.info.experiment_id, run.info.run_id)
+            with TemporaryDirectory() as tmpdir:
+                model_savepath = Path(tmpdir) / "svd_model.pkl"
+                with open(model_savepath, "wb") as f:
+                    pickle.dump(model, f)
+                mlflow.log_artifact(str(model_savepath), artifact_path="models")
+            # with open(model_savepath, "wb") as f:
+            #     pickle.dump(model, f)
+            
+            # mlflow.log_artifact("svd_model.pkl", artifact_path="svd_model")
 
             if rmse < best_rmse:
                 best_rmse = rmse
@@ -283,6 +459,8 @@ def run_grid_search_with_mlflow():
                     "lr_all": lr_all,
                     "reg_all": reg_all
                 }
+                best_run_info = run.info
+                
 
     if best_model:
         full_trainset = data.build_full_trainset()
@@ -303,8 +481,20 @@ def run_grid_search_with_mlflow():
             pickle.dump(bundle, f)
 
         print(f"Best model saved with RMSE={best_rmse:.4f} to {model_file}")
+        
+        # register_best_model(best_model, best_params, best_rmse, experiment_name=EXPERIMENT_NAME)
+        register_best_model_if_better(best_model, best_params, best_rmse, experiment_name=EXPERIMENT_NAME, model_name=MODEL_NAME)
+        # # Register and promote model
+        # if best_run_info is not None:
+        #     # register_and_promote_model(best_run_info)
+        #     # Get model URI
+        #     model_uri, run_id = get_model_uri(MLFLOW_TRACKING_URI, EXPERIMENT_NAME, best_run_info.run_id)
+
+        #     # Register model with initial tags
+        #     model_details = register_model(model_uri, "Best_SVD_Model", "best_svd_model")
 
 
 if __name__ == "__main__":
     # run_grid_search()
-    run_grid_search_with_mlflow()
+    # run_grid_search_with_mlflow()
+    print(get_best_model_and_params())
