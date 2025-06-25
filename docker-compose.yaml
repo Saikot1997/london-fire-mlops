@@ -12,6 +12,7 @@ services:
       - "${DB_PORT:-5432}:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+  
   pgadmin:
     container_name: pgadmin4_container
     image: dpage/pgadmin4
@@ -25,6 +26,48 @@ services:
       - db
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+  
+  # ### TO DO:
+  # frontend:
+  #   container_name: frontend_container
+  #   image: frontend:latest
+  #   build:
+  #     context: .
+  #     dockerfile: src/app/Dockerfile
+  #   # restart: always
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     # - API_BASE_URL=http://backend_api:8000 # if backend is also in the backend_api container below
+  #     - API_BASE_URL=http://host.docker.internal:8000 # if backend is running locally
+  #   ports:
+  #     - "8501:8501"
+  #   volumes:
+  #     - .:/app
+  #     - ./logs/frontend:/app/logs
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway"
+  #   # depends_on:
+  #   #   - backend_api
+
+  ### TO DO before creating backend container: Choose model and edit requirements. Container will be huge if multiple models are used
+
+  # backend_api:
+  #   container_name: backend_api_container
+  #   image: backend_api:latest
+  #   build:
+  #     context: .
+  #     dockerfile: src/api/Dockerfile
+  #   # restart: always
+  #   env_file:
+  #     - .env
+  #   environment:
+  #     - DB_HOST=db # if backend is also running in a container the host changes from localhost to the service name of the db container
+  #   ports:
+  #     - "8000:8000"
+  #   volumes:
+  #     - .:/app
+  #     - ./logs/backend_api:/app/logs
 
 volumes:
   pg_data:

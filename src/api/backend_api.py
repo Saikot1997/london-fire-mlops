@@ -11,8 +11,6 @@ import jwt
 import os
 import time
 
-from src.models import train_als, recommend_als
-from src.models import train_knn, recommend_knn
 from src.models import train_svd, recommend_svd
 from src.models import train_tfidf, recommend_tfidf
 from src.models import train_hybrid, recommend_hybrid
