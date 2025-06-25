@@ -202,24 +202,6 @@ async def get_user_rating_by_movie_id(movie_id: int = Query(...), user_id: int =
     row = result.fetchone()
     return {"rating": row[0]} if row else {"rating": None}
 
-@app.post("/als/train", tags=["Model: Alternating Least Squares (Implicit Package)"])
-def als_trigger_training():
-    train_als.train_als()
-    return {"status": "retrained"}
-
-@app.get("/als/recommend/{user_id}", response_model=List[int], tags=["Model: Alternating Least Squares (Implicit Package)"])
-def als_user_recommendations(user_id: int, n: int = Query(5)):
-    return recommend_als.recommend_als(user_id=user_id, n_movies=n)
-
-@app.post("/knn/train", tags=["Model: KNNWithMeans (Scikit-Surprise)"])
-def knn_trigger_training():
-    train_knn.train_knn()
-    return {"status": "retrained"}
-
-@app.get("/knn/recommend/{user_id}", response_model=List[int], tags=["Model: KNNWithMeans (Scikit-Surprise)"])
-def knn_user_recommendations(user_id: int, n: int = Query(5)):
-    return recommend_knn.recommend_knn(user_id=user_id, n_movies=n)
-
 @app.post("/svd/train", tags=["Model: Singular Value Decomposition (Scikit-Surprise)"])
 def svd_trigger_training():
     train_svd.train_svd()

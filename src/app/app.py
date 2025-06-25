@@ -341,8 +341,8 @@ def main():
         # Show the radio and bind it to the session state
         st.radio(
             "Choose recommendation model:",
-            options=["hybrid", "als", "knn", "svd", "tfidf"],
-            index=["hybrid", "als", "knn", "svd", "tfidf"].index(st.session_state.model),
+            options=["hybrid", "svd", "tfidf"],
+            index=["hybrid", "svd", "tfidf"].index(st.session_state.model),
             key="model",
             horizontal=True,
             on_change=refresh_recommendations()

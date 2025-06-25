@@ -2,8 +2,9 @@ import pytest
 import pandas as pd
 import psycopg2
 from io import StringIO
-from src.data.make_dataset import (
-    connect_db, create_tables,
+from src.data.init_database import create_tables
+from src.data.db_utils import connect_db
+from src.data.update_database import (
     insert_genres_and_get_map, insert_movies,
     insert_moviegenres, process_movie_chunk,
     process_ratings_chunk, process_tags_chunk, process_links_chunk
