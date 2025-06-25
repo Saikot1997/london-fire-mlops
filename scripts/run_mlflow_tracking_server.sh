@@ -21,6 +21,6 @@ echo "MLruns directory: $MLRUN_DIR"
 mlflow server \
   --host 0.0.0.0 \
   --port 8085 \
-  --backend-store-uri "file://$MLRUN_DIR" \
-  --default-artifact-root "file://$MLRUN_DIR" \
+  --backend-store-uri file://$MLRUN_DIR \
+  --default-artifact-root file://$MLRUN_DIR \
   --serve-artifacts

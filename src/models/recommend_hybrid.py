@@ -27,7 +27,7 @@ def hybrid_recommend(user_id, n_movies=10, alpha=0.5):
     trainset = svd_bundle["trainset"]
 
     # Load CBF model
-    with open("models/cbf_model_bundle.pkl", "rb") as f:
+    with open("models/tfidf_model_bundle.pkl", "rb") as f:
         cbf_bundle = pickle.load(f)
     movie_ids = np.array(cbf_bundle["movie_ids"]).astype(str)
     tfidf = cbf_bundle["tfidf"]
