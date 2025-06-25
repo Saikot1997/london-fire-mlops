@@ -11,7 +11,7 @@ cd $SCRIPT_DIR
 
 mlflow server \
   --host 0.0.0.0 \
-  --port 8080 \
+  --port 8085 \
   --backend-store-uri file://$MLRUN_DIR \
   --default-artifact-root file://$MLRUN_DIR \
   --serve-artifacts
