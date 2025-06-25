@@ -92,8 +92,8 @@ target/
 .venv/
 **/__pycache__/
 
-# playground notebooks
-notebooks/playground*
+# notebooks
+notebooks/*
 
 models/*
 src/data/data_statistics.ipynb

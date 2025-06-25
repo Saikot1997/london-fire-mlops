@@ -1,0 +1,12 @@
+auto_mix_prep==0.2.0
+fastapi==0.115.13
+pydantic==2.11.7
+PyJWT==2.10.1
+python-dotenv==1.1.0
+bcrypt==3.2.2
+SQLAlchemy==2.0.41
+httptools==0.1.*
+uvloop
+uvicorn
+numpy
+# TODO: Add all packages loaded by the train and predict modules
