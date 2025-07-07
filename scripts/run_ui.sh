@@ -1,6 +1,6 @@
  #!/bin/bash
  
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$SCRIPT_DIR/../"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-streamlit run $PROJECT_DIR/src/app/app.py
+streamlit run $PROJECT_ROOT/src/app/app.py

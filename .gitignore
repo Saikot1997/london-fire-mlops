@@ -75,10 +75,14 @@ target/
 # Jupyter NB Checkpoints
 .ipynb_checkpoints/
 
-# exclude data from source control by default
-/data/preprocessed/
-/data/user/
-/data/
+# Ignore everything in the data/ folder
+data/**
+
+# But allow the folder itself
+!data/
+
+# And allow a placeholder file
+!data/.gitkeep
 
 # Mac OS-specific storage files
 .DS_Store
