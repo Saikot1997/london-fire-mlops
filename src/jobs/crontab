@@ -1,0 +1,1 @@
+0 5 * * * export $(grep -v '^#' /tmp/container.env | xargs) && /usr/local/bin/python3 /app/src/jobs/daily_pipeline.py >> /app/log/cron.log 2>&1

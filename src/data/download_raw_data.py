@@ -25,16 +25,16 @@ def download_raw_data():
     now = datetime.datetime.utcnow()
     iso_time = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     save_time = now.strftime("%Y%m%d_%H%M")
-    print(iso_time)
+    # print(iso_time)
 
     # Download logic
     for ds in datasets:
         ds_path = raw_dir / ds
         zip_path = raw_dir / f"{ds}.zip"
 
-        if ds_path.exists():
-            print(f"Directory {ds_path} already exists. No download necessary.")
-            continue
+        # if ds_path.exists():
+        #     print(f"Directory {ds_path} already exists. No download necessary.")
+        #     continue
 
         print(f"Downloading {ds}.zip ...")
         url = f"{source_url}{ds}.zip"
