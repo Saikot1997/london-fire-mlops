@@ -2,8 +2,9 @@
 # This file is used to build and publish Docker images for the application.
 # It runs on pushes and pull requests to the master branch.
 # It sets up a PostgreSQL service for testing, installs Python dependencies, runs linting and unit tests,
-# logs into Docker Hub, builds Docker images for the frontend, backend, and MLflow,
+# logs into Docker Hub, builds Docker images for the frontend and backend,
 # and pushes these images to Docker Hub with both a short SHA tag and a 'latest' tag.
+
 name: Release – Build & Publish Docker Images
 
 on:

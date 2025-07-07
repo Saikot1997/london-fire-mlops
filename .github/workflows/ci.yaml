@@ -1,7 +1,12 @@
-# This workflow will install Python dependencies, run tests and lint with a single version of Python
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
+# File: .github/workflows/ci.yaml
+# This file is used to run continuous integration (CI) checks for the project.
+# It runs on every push to any branch except master, and on pull requests targeting any branch
+# It sets up a PostgreSQL service for testing, installs Python dependencies, runs linting and unit tests,
+# and builds Docker images for the frontend and backend services.
+# It does not push images to Docker Hub, as that is handled by the release workflow.
+# This workflow is designed to ensure code quality and functionality before merging changes.
 
-name: CI - Lint + Unit Tests + Build
+name: CI - Lint + Unit Tests + Build Docker Images
 
 on:
   push:            # every push, any branch

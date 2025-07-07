@@ -72,6 +72,7 @@ services:
 
   # mlflow:
   #   container_name: mlflow_container
+  #   image: mlflow:v3.1.1
   #   build:
   #     context: .
   #     dockerfile: Dockerfile.mlflow
@@ -83,12 +84,13 @@ services:
   #     - .:/app
   #   environment:
   #     - MLFLOW_TRACKING_URI=http://0.0.0.0:8085
-  #   # networks:
-  #   #   - appnet
+  # #   # networks:
+  # #   #   - appnet
 
   mlflow:
     container_name: mlflow_container
     image: ghcr.io/mlflow/mlflow:v3.1.1
+    restart: always
     command: >
       mlflow server
       --host 0.0.0.0
