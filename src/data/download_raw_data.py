@@ -4,8 +4,12 @@ import datetime
 import pathlib
 import urllib.request
 import zipfile
+from dotenv import load_dotenv
 
-def main():
+load_dotenv()
+MOVIELENS_DATASET = os.getenv("MOVIELENS_DATASET", "ml-latest-small")
+
+def download_raw_data():
     # Determine absolute path to data/raw/ relative to this script
     script_path = pathlib.Path(__file__).resolve()
     project_path = script_path.parent.parent.parent
@@ -14,7 +18,7 @@ def main():
     raw_dir.mkdir(parents=True, exist_ok=True)
 
     # Dataset settings
-    datasets = ["ml-latest-small"]  # ["ml-latest-small", "ml-20m", "ml-latest"]
+    datasets = [MOVIELENS_DATASET]  # ["ml-latest-small", "ml-20m", "ml-latest"]
     source_url = "https://files.grouplens.org/datasets/movielens/"
 
     # Timestamp for logging/optional use
@@ -44,4 +48,4 @@ def main():
         zip_path.unlink()
 
 if __name__ == "__main__":
-    main()
+    download_raw_data()
