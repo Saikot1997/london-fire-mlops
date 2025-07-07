@@ -1,0 +1,109 @@
+# File: .github/workflows/release.yaml
+# This file is used to build and publish Docker images for the application.
+# It runs on pushes and pull requests to the master branch.
+# It sets up a PostgreSQL service for testing, installs Python dependencies, runs linting and unit tests,
+# logs into Docker Hub, builds Docker images for the frontend, backend, and MLflow,
+# and pushes these images to Docker Hub with both a short SHA tag and a 'latest' tag.
+name: Release – Build & Publish Docker Images
+
+on:
+  push:
+    branches: [ "master" ]    # ← only runs on pushes to master
+  pull_request:
+    branches: [ "master" ]   # ← only runs on pull requests to master
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    # --- Database service for tests -----------------------------------------
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: admin
+          POSTGRES_PASSWORD: admin
+          POSTGRES_DB: movielens
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U admin"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DB_NAME: movielens
+      DB_USER: admin
+      DB_PASSWORD: admin
+      DB_HOST: localhost
+      DB_PORT: 5432
+
+    steps:
+    # -----------------------------------------------------------------------
+    # 1) Checkout
+    # -----------------------------------------------------------------------
+    - uses: actions/checkout@v4
+
+    # -----------------------------------------------------------------------
+    # 2) Python setup, lint, unit-tests
+    # -----------------------------------------------------------------------
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.10"
+
+    - name: Install Python dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install flake8 pytest
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+    - name: Lint (flake8)
+      run: |
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+    - name: Unit tests (pytest)
+      run: |
+        pytest -q
+
+    # -----------------------------------------------------------------------
+    # 3) Docker Hub login
+    # -----------------------------------------------------------------------
+    - name: Log in to Docker Hub
+      run: |
+        echo "${{ secrets.DOCKERHUB_TOKEN }}" | \
+          docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+
+    # -----------------------------------------------------------------------
+    # 4) Build, tag, and push images
+    # -----------------------------------------------------------------------
+    - name: Build & tag Docker images
+      run: |
+        IMAGE_TAG=${GITHUB_SHA::7}                     # short SHA for traceability
+
+        # Frontend -----------------------------------------------------------
+        docker build -f src/app/Dockerfile   \
+          -t ${{ secrets.DOCKERHUB_USERNAME }}/frontend:${IMAGE_TAG} \
+          -t ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest       \
+          .
+
+        # Backend ------------------------------------------------------------
+        docker build -f src/api/Dockerfile  \
+          -t ${{ secrets.DOCKERHUB_USERNAME }}/backend:${IMAGE_TAG} \
+          -t ${{ secrets.DOCKERHUB_USERNAME }}/backend:latest       \
+          .
+
+    - name: Push images to Docker Hub
+      run: |
+        IMAGE_TAG=${GITHUB_SHA::7}
+
+        docker push ${{ secrets.DOCKERHUB_USERNAME }}/frontend:${IMAGE_TAG}
+        docker push ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
+
+        docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend:${IMAGE_TAG}
+        docker push ${{ secrets.DOCKERHUB_USERNAME }}/backend:latest
