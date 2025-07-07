@@ -5,8 +5,10 @@ name: CI - Lint + Unit Tests + Build
 
 on:
   push:            # every push, any branch
-  pull_request:    # every PR
-
+    branches-ignore:
+      - master       # ← skip CI on main, leave it to release.yaml
+  pull_request:    # still run CI on PRs targeting main or any branch
+    
 permissions:
   contents: read
 
