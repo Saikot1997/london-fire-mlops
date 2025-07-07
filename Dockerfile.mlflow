@@ -1,4 +1,3 @@
-# NOT IN USE
 # Dockerfile.mlflow
 
 FROM python:3.10-slim
