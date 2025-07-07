@@ -27,48 +27,86 @@ services:
     volumes:
       - pgadmin_data:/var/lib/pgadmin
   
-  # ### TO DO:
-  # frontend:
-  #   container_name: frontend_container
-  #   image: frontend:latest
-  #   build:
-  #     context: .
-  #     dockerfile: src/app/Dockerfile
-  #   # restart: always
-  #   env_file:
-  #     - .env
-  #   environment:
-  #     # - API_BASE_URL=http://backend_api:8000 # if backend is also in the backend_api container below
-  #     - API_BASE_URL=http://host.docker.internal:8000 # if backend is running locally
-  #   ports:
-  #     - "8501:8501"
-  #   volumes:
-  #     - .:/app
-  #     - ./logs/frontend:/app/logs
-  #   extra_hosts:
-  #     - "host.docker.internal:host-gateway"
-  #   # depends_on:
-  #   #   - backend_api
+  ### TO DO:
+  frontend:
+    container_name: frontend_container
+    image: frontend:latest
+    build:
+      context: .
+      dockerfile: src/app/Dockerfile
+    # restart: always
+    env_file:
+      - .env
+    environment:
+      - API_BASE_URL=http://backend_api:8000 # if backend is also in the backend_api container below
+      # - API_BASE_URL=http://host.docker.internal:8000 # if backend is running locally
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/app # Mount the entire project directory for siplicity
+      # - ./logs/frontend:/app/logs
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # depends_on:
+    #   - backend_api
 
-  ### TO DO before creating backend container: Choose model and edit requirements. Container will be huge if multiple models are used
+  backend_api:
+    container_name: backend_api_container
+    image: backend_api:latest
+    build:
+      context: .
+      dockerfile: src/api/Dockerfile
+    # restart: always
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=db # if backend is also running in a container the host changes from localhost to the service name of the db container
+      - MLFLOW_TRACKING_URI=http://mlflow:8085 # Ensure this matches the mlflow service name
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app # Mount the entire project directory for siplicity
+      # - ./logs/backend_api:/app/logs
+      # - ./mlruns:/mlruns
+      # - ./models:/models
+      # - ./data:/data
 
-  # backend_api:
-  #   container_name: backend_api_container
-  #   image: backend_api:latest
-  #   build:
-  #     context: .
-  #     dockerfile: src/api/Dockerfile
-  #   # restart: always
-  #   env_file:
-  #     - .env
-  #   environment:
-  #     - DB_HOST=db # if backend is also running in a container the host changes from localhost to the service name of the db container
+  mlflow:
+    container_name: mlflow_container
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
+    ports:
+      - "8085:8085"
+    volumes:
+      - ./mlruns:/mlruns
+      - .:/app
+    environment:
+      - MLFLOW_TRACKING_URI=http://0.0.0.0:8085
+    # networks:
+    #   - appnet
+
+  # mlflow:
+  #   container_name: mlflow_container
+  #   image: ghcr.io/mlflow/mlflow:v3.1.1
+  #   command: >
+  #     mlflow server
+  #     --host 0.0.0.0
+  #     --port 8085
+  #     --backend-store-uri /mlruns
+  #     --default-artifact-root /mlruns
+  #     --artifacts-destination /mlruns
+  #     --serve-artifacts
   #   ports:
-  #     - "8000:8000"
+  #     - "8085:8085"
   #   volumes:
-  #     - .:/app
-  #     - ./logs/backend_api:/app/logs
+  #     - ./mlruns:/mlruns
+  #   # networks:
+  #   #   - appnet
 
 volumes:
   pg_data:
   pgadmin_data:
+
+# networks:
+#   appnet:

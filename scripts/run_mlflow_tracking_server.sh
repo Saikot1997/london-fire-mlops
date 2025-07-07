@@ -5,7 +5,8 @@ set -euo pipefail
 
 # Resolve script and mlruns directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MLRUN_DIR="$(realpath "$SCRIPT_DIR/../mlruns")"
+PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+MLRUN_DIR="$(realpath "$PROJECT_ROOT/mlruns")"
 
 # Optional: clear LD_LIBRARY_PATH to avoid conda libtinfo issues
 # unset LD_LIBRARY_PATH

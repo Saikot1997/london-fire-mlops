@@ -6,7 +6,8 @@ FROM python:3.10-slim
 WORKDIR /app
 
 # Copy project files
-COPY ../../ /app
+COPY src/ /app/src/
+COPY static/ /app/static/
 
 # Install dependencies
 RUN pip install --no-cache-dir -r src/app/requirements.txt

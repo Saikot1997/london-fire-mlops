@@ -1,26 +1,29 @@
-# FastAPI Backend Dockerfile
-
 FROM python:3.10-slim
 
-# Set working directory
 WORKDIR /app
 
 # Copy project files
-COPY ../../ /app
+COPY src/ /app/src/
+COPY data/ /app/data/
+COPY models/ /app/models/
 
-# # Install dependencies
-# RUN pip install --no-cache-dir -r src/api/requirements.txt
+# Install build dependencies and Python headers
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    gcc \
+    g++ \
+    python3-dev \
+    libffi-dev \
+    libssl-dev \
+    && pip install --upgrade pip \
+    && pip install --no-cache-dir numpy Cython \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install system dependencies for building Python packages
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        build-essential gcc libffi-dev libssl-dev \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* \
-    && pip install --no-cache-dir -r src/api/requirements.txt
+# Install project requirements
+RUN pip install --no-cache-dir -r /app/src/api/requirements.txt
 
-# Expose FastAPI default port
+# Expose port
 EXPOSE 8000
 
-# Run Streamlit app
-CMD ["python", "-m", "uvicorn", "src.api.backend_api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# Run app
+CMD ["uvicorn", "src.api.backend_api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
