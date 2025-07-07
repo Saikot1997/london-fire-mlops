@@ -43,7 +43,7 @@ services:
     ports:
       - "8501:8501"
     volumes:
-      - .:/app # Mount the entire project directory for siplicity
+      - .:/app # Mount the entire project directory for simplicity
       # - ./logs/frontend:/app/logs
     extra_hosts:
       - "host.docker.internal:host-gateway"
