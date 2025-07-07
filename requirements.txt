@@ -16,19 +16,5 @@ threadpoolctl==3.6.0
 asyncpg==0.30.0
 httpx==0.28.1
 pandas==2.3.0
-# pandas 2.3.0 includes the following dependencies:
-# numpy           2.2.6
-# pandas          2.3.0
-# pip             25.1.1
-# python-dateutil 2.9.0.post0
-# pytz            2025.2
-# six             1.17.0
-# tzdata          2025.2
-
 scikit-learn==1.7.0
-# scikit-learn-1.7.0 includes the following dependencies:
-# joblib-1.5.1
-# scipy-1.15.3
-# threadpoolctl-3.6.0
-
 scikit-surprise==1.1.4

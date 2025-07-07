@@ -257,11 +257,18 @@ def add_test_users(conn):
         """, rows)
     print(f"added test user(s) {users}")
     
-    
-if __name__ == "__main__":
+
+def main():
     print("Connecting to database ...")
     
     with connect_db() as conn:
+        download_raw_data()
         create_tables(conn)
         update_database(conn, DATA_PATH)
         add_test_users(conn)
+        
+        print("Database update complete.")
+        
+        
+if __name__ == "__main__":
+    main()

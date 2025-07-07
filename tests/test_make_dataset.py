@@ -2,7 +2,7 @@ import pytest
 import pandas as pd
 import psycopg2
 from io import StringIO
-from src.data.init_database import create_tables
+from src.data.init_database import init_tables
 from src.data.db_utils import connect_db
 from src.data.update_database import (
     insert_genres_and_get_map, insert_movies,
@@ -61,7 +61,7 @@ def test_db():
 
 @pytest.fixture(scope="function")
 def db_connection(test_db):
-    create_tables(test_db)
+    init_tables(test_db)
     yield test_db
     try:
         with test_db.cursor() as cur:

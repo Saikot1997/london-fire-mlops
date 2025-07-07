@@ -287,7 +287,7 @@ def main():
         """,
         unsafe_allow_html=True
     )
-        
+
     # ========== Login ==========
     if "logged_in" not in st.session_state:
         st.session_state.logged_in = False
