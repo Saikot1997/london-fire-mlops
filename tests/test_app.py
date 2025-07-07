@@ -58,12 +58,14 @@ def test_fetch_recommendations_success():
     with patch("src.app.app.requests.get") as mock_get:
         mock_get.return_value.ok = True
         mock_get.return_value.json.return_value = [1, 2, 3]
+        app_module.st.session_state.model = "svd"  # or "hybrid" or "tfidf"
         result = app_module.fetch_recommendations(1, 3)
         assert result == [1, 2, 3]
 
 def test_fetch_recommendations_failure():
     with patch("src.app.app.requests.get") as mock_get:
         mock_get.return_value.ok = False
+        app_module.st.session_state.model = "svd"
         result = app_module.fetch_recommendations(1, 3)
         assert result == []
 
