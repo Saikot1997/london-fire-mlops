@@ -108,6 +108,7 @@ def get_tmdb_movie_info(tmdb_id):
             "vote_count": None
         }
 
+@st.cache_data
 def get_tmdb_info_batch(movies):
     return {m["tmdbid"]: get_tmdb_movie_info(m["tmdbid"]) for m in movies}
 
