@@ -13,6 +13,8 @@ on:
     branches-ignore:
       - master       # ← skip CI on main, leave it to release.yaml
   pull_request:    # still run CI on PRs targeting main or any branch
+    branches-ignore:
+      - master
     
 permissions:
   contents: read
