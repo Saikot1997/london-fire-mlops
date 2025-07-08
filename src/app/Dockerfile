@@ -17,4 +17,4 @@ RUN pip install --no-cache-dir -r src/app/requirements.txt
 EXPOSE 8501
 
 # Run Streamlit app
-CMD ["sh", "-c", "streamlit run src/app/app.py 2>&1 | tee /app/logs/streamlit.log"]
+CMD ["sh", "-c", "streamlit run src/app/app.py 2>&1 | tee /app/logs/frontend.log"]
