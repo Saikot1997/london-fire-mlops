@@ -29,10 +29,6 @@ WORKDIR /app
 COPY --from=build /usr/local/lib/python3.10/site-packages /usr/local/lib/python3.10/site-packages
 COPY --from=build /usr/local/bin /usr/local/bin
 
-# Create the log file to be able to run tail
-RUN mkdir -p /app/logs
-RUN touch /app/logs/backend.log
-
 # Copy your app code
 COPY src/ /app/src/
 COPY data/ /app/data/
