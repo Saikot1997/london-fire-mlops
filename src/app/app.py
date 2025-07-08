@@ -108,6 +108,9 @@ def get_tmdb_movie_info(tmdb_id):
             "vote_count": None
         }
 
+def get_tmdb_info_batch(movies):
+    return {m["tmdbid"]: get_tmdb_movie_info(m["tmdbid"]) for m in movies}
+
 def insert_rating(user_id: int, movie_id: int, rating: float):
     payload = {
         "movie_id": movie_id,
@@ -186,12 +189,13 @@ def run_search(query):
     else:
         st.error(res.json().get("detail", "Failed to fetch search results"))
 
-def display_movie_card(movie: dict, idx: Optional[int] = None, allow_rating: bool = True, is_recommendation: bool = False):
+def display_movie_card(movie: dict, idx: Optional[int] = None, allow_rating: bool = True, is_recommendation: bool = False, tmdb_info=None):
     """
     Display a single movie card with poster, title, TMDb rating, and user rating feedback.
     Optionally allows user feedback.
     """
-    tmdb_info = get_tmdb_movie_info(movie["tmdbid"])
+    if tmdb_info is None:
+        tmdb_info = get_tmdb_movie_info(movie["tmdbid"])
     poster_url = tmdb_info.get("poster_url")
     rating_val = tmdb_info.get("vote_average")
 
@@ -337,9 +341,11 @@ def main():
 
         # Display movie cards for rating
         cols = st.columns(N_MOVIES_VOTE)
+        tmdb_info_dict = get_tmdb_info_batch([m for _,m in enumerate(st.session_state.movie_choices)])
         for idx, movie in enumerate(st.session_state.movie_choices):
             with cols[idx]:
-                display_movie_card(movie, idx=idx, allow_rating=True, is_recommendation=False)
+                tmdb_info = tmdb_info_dict.get(movie["tmdbid"], {})
+                display_movie_card(movie, idx=idx, allow_rating=True, is_recommendation=False, tmdb_info=tmdb_info)
 
         st.markdown("---")
         
@@ -384,9 +390,11 @@ def main():
 
             for row_start in range(0, len(df_rec), N_COLS_RECOMMEND):
                 cols = st.columns(N_COLS_RECOMMEND)
+                tmdb_info_dict = get_tmdb_info_batch([m for _, (_,m) in enumerate(df_rec.iloc[row_start:row_start + N_COLS_RECOMMEND].iterrows())])
                 for idx, (_, movie) in enumerate(df_rec.iloc[row_start:row_start + N_COLS_RECOMMEND].iterrows()):
                     with cols[idx]:
-                        display_movie_card(movie.to_dict(), idx=idx, allow_rating=True, is_recommendation=True)
+                        tmdb_info = tmdb_info_dict.get(movie.to_dict()["tmdbid"], {})
+                        display_movie_card(movie.to_dict(), idx=idx, allow_rating=True, is_recommendation=True, tmdb_info=tmdb_info)
                         
 
 if __name__ == "__main__":
