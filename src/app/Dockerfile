@@ -5,6 +5,10 @@ FROM python:3.10-slim
 # Set working directory
 WORKDIR /app
 
+# Create the log file to be able to run tail
+RUN mkdir -p /app/logs
+RUN touch /app/logs/frontend.log
+
 # Copy project files
 COPY src/ /app/src/
 COPY static/ /app/static/
