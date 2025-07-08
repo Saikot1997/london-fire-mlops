@@ -70,8 +70,28 @@ services:
       # - ./models:/models
       # - ./data:/data
 
+  daily_pipeline:
+    container_name: daily_pipeline_container
+    image: daily_pipeline:latest
+    build:
+      context: .
+      dockerfile: src/jobs/Dockerfile
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - DB_HOST=db # if backend is also running in a container the host changes from localhost to the service name of the db container
+      - MLFLOW_TRACKING_URI=http://mlflow:8085 # Ensure this matches the mlflow service name
+    volumes:
+      - .:/app # Mount the entire project directory for simplicity
+      # - ./logs/backend:/app/logs
+      # - ./mlruns:/mlruns
+      # - ./models:/models
+      # - ./data:/data
+
   # mlflow:
   #   container_name: mlflow_container
+  #   image: mlflow:v3.1.1
   #   build:
   #     context: .
   #     dockerfile: Dockerfile.mlflow
@@ -83,12 +103,13 @@ services:
   #     - .:/app
   #   environment:
   #     - MLFLOW_TRACKING_URI=http://0.0.0.0:8085
-  #   # networks:
-  #   #   - appnet
+  # #   # networks:
+  # #   #   - appnet
 
   mlflow:
     container_name: mlflow_container
     image: ghcr.io/mlflow/mlflow:v3.1.1
+    restart: always
     command: >
       mlflow server
       --host 0.0.0.0

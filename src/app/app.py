@@ -273,6 +273,21 @@ def main():
     if "model" not in st.session_state:
         st.session_state.model = "hybrid"
         
+    # ========== Global Layout Style ==========
+    st.markdown(
+        """
+        <style>
+            [data-testid="stAppViewContainer"] {
+                max-width: 1440px;
+                margin: auto;
+                padding-left: 0rem;
+                padding-right: 0rem;
+            }
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
     # ========== Login ==========
     if "logged_in" not in st.session_state:
         st.session_state.logged_in = False

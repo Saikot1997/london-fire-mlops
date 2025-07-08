@@ -2,20 +2,21 @@ import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_values
 from pathlib import Path
-from dotenv import load_dotenv
 import os
 import bcrypt
 import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.data.db_utils import get_engine, connect_db
-from src.data.update_database import update_database
+from src.data.update_database import update_database, add_test_users
+from dotenv import load_dotenv
 
-# TO DO: Remove hard coded dataset name
-DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "ml-latest-small"
+load_dotenv()
+MOVIELENS_DATASET = os.getenv("MOVIELENS_DATASET", "ml-latest-small")
+DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / MOVIELENS_DATASET
 
 
-def create_tables(conn):
+def init_tables(conn):
     with conn.cursor() as cur:
         print("Dropping existing tables (if any)...")
         cur.execute("""
@@ -84,29 +85,30 @@ def create_tables(conn):
         print("Tables created successfully.")
 
 
-def hash_pw(pw):
-    return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+# def hash_pw(pw):
+#     return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
-def add_test_users(conn):
-    users = [{'username': 'user1', 
-             'password': 'pw1'}]
-    rows = [
-        (user['username'], hash_pw(user['password']))
-        for user in users
-    ]
-    with conn.cursor() as cur:
-        execute_values(cur, """
-            INSERT INTO users (username, password) VALUES %s;
-        """, rows)
-    print(f"added test user(s) {users}")
+# def add_test_users(conn):
+#     users = [{'username': 'user1', 
+#              'password': 'pw1'}]
+#     rows = [
+#         (user['username'], hash_pw(user['password']))
+#         for user in users
+#     ]
+#     with conn.cursor() as cur:
+#         execute_values(cur, """
+#             INSERT INTO users (username, password) VALUES %s
+#             ON CONFLICT (username) DO NOTHING;
+#         """, rows)
+#     print(f"added test user(s) {users}")
 
 
 def main():
     print("Connecting to database ...")
     
     with connect_db() as conn:
-        create_tables(conn)
+        init_tables(conn)
         update_database(conn, data_path=DATA_PATH)
         add_test_users(conn)
 

@@ -1,4 +1,3 @@
-
 import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_values
@@ -7,9 +6,71 @@ import sys
 from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))
 from src.data.db_utils import connect_db
+from src.data.download_raw_data import download_raw_data
+from dotenv import load_dotenv
+import os
+import bcrypt
 
+load_dotenv()
+MOVIELENS_DATASET = os.getenv("MOVIELENS_DATASET", "ml-latest-small")
+DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / MOVIELENS_DATASET
 CHUNKSIZE = 10_000
-DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "ml-latest-small"
+
+def create_tables(conn):
+    with conn.cursor() as cur:
+        print("Creating tables if they do not exist ...")
+        cur.execute("""
+                CREATE TABLE IF NOT EXISTS movies (
+                movieId INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                year INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS genres (
+                genreId SERIAL PRIMARY KEY,
+                name TEXT UNIQUE NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS movieGenres (
+                movieId INTEGER NOT NULL,
+                genreId INTEGER NOT NULL,
+                PRIMARY KEY (movieId, genreId),
+                FOREIGN KEY (movieId) REFERENCES movies(movieId) ON DELETE CASCADE,
+                FOREIGN KEY (genreId) REFERENCES genres(genreId) ON DELETE CASCADE
+            );
+            
+            CREATE TABLE IF NOT EXISTS users (
+                userId SERIAL PRIMARY KEY,
+                username TEXT,
+                password TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS ratings (
+                userId INTEGER NOT NULL,
+                movieId INTEGER NOT NULL,
+                rating DOUBLE PRECISION NOT NULL,
+                timestamp BIGINT,
+                PRIMARY KEY (userId, movieId),
+                FOREIGN KEY (movieId) REFERENCES movies(movieId)
+            );
+
+            CREATE TABLE IF NOT EXISTS tags (
+                userId INTEGER,
+                movieId INTEGER NOT NULL,
+                tag TEXT NOT NULL,
+                timestamp BIGINT,
+                FOREIGN KEY (movieId) REFERENCES movies(movieId)
+            );
+
+            CREATE TABLE IF NOT EXISTS links (
+                movieId INTEGER PRIMARY KEY,
+                imdbId TEXT,
+                tmdbId INTEGER,
+                FOREIGN KEY (movieId) REFERENCES movies(movieId)
+            );
+        """)
+        conn.commit()
+        
 
 def resync_userid(conn):
     # for setting it to largest id: SELECT setval('users_userid_seq', (SELECT MAX(userid) FROM users));
@@ -135,7 +196,7 @@ def process_links_chunk(conn, chunk):
             ON CONFLICT (movieId) DO NOTHING;
         """, rows)
     conn.commit()
-    
+
 
 def update_database(conn, data_path=DATA_PATH):
     
@@ -145,6 +206,11 @@ def update_database(conn, data_path=DATA_PATH):
     ratings_csv = data_path / "ratings.csv"
     tags_csv = data_path / "tags.csv"
     links_csv = data_path / "links.csv"
+    
+    # Check if any file is missing
+    if not all(f.exists() for f in [movies_csv, ratings_csv, tags_csv, links_csv]):
+        print("Some raw data files are missing. Downloading...")
+        download_raw_data()
     
     print(f"Populating DB with data from {movies_csv}")
     for chunk in pd.read_csv(movies_csv, chunksize=CHUNKSIZE):
@@ -170,9 +236,38 @@ def update_database(conn, data_path=DATA_PATH):
     
     resync_userid(conn)
     
+
+def hash_pw(pw):
+    return bcrypt.hashpw(pw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def add_test_users(conn):
+    users = [{'userid': 10000,
+              'username': 'user1', 
+              'password': 'pw1'}]
+    rows = [
+        (user['userid'], user['username'], hash_pw(user['password']))
+        for user in users
+    ]
+    with conn.cursor() as cur:
+        execute_values(cur, """
+            INSERT INTO users (userid, username, password) VALUES %s
+            ON CONFLICT DO NOTHING;
+        """, rows)
+    print(f"added test user(s) {users}")
     
-if __name__ == "__main__":
+
+def main():
     print("Connecting to database ...")
     
     with connect_db() as conn:
+        download_raw_data()
+        create_tables(conn)
         update_database(conn, DATA_PATH)
+        add_test_users(conn)
+        
+        print("Database update complete.")
+        
+        
+if __name__ == "__main__":
+    main()

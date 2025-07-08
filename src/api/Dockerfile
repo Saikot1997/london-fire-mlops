@@ -1,13 +1,9 @@
-FROM python:3.10-slim
+# --- Build stage ---
+FROM python:3.10-slim as build
 
-WORKDIR /app
+WORKDIR /build
 
-# Copy project files
-COPY src/ /app/src/
-COPY data/ /app/data/
-COPY models/ /app/models/
-
-# Install build dependencies and Python headers
+# Install build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     gcc \
@@ -15,15 +11,29 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-dev \
     libffi-dev \
     libssl-dev \
-    && pip install --upgrade pip \
-    && pip install --no-cache-dir numpy Cython \
-    && rm -rf /var/lib/apt/lists/*
+    && pip install --upgrade pip
 
-# Install project requirements
-RUN pip install --no-cache-dir -r /app/src/api/requirements.txt
+# Install only numpy and scikit-surprise (forces build here)
+COPY src/api/requirements.txt .
+# RUN pip install --no-cache-dir numpy scikit-surprise==1.1.4
 
-# Expose port
+# Install the rest of your requirements (if any)
+RUN pip install --no-cache-dir -r requirements.txt
+
+# --- Runtime stage ---
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Copy only the installed packages from the build stage
+COPY --from=build /usr/local/lib/python3.10/site-packages /usr/local/lib/python3.10/site-packages
+COPY --from=build /usr/local/bin /usr/local/bin
+
+# Copy your app code
+COPY src/ /app/src/
+COPY data/ /app/data/
+COPY models/ /app/models/
+
 EXPOSE 8000
 
-# Run app
 CMD ["uvicorn", "src.api.backend_api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

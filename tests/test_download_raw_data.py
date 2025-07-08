@@ -2,7 +2,7 @@ import pytest
 import tempfile
 import pathlib
 from unittest import mock
-from src.data import download_raw_data
+from src.data.download_raw_data import download_raw_data
 
 
 @mock.patch("urllib.request.urlretrieve")
@@ -22,7 +22,7 @@ def test_main_creates_raw_dir_and_downloads(zip_init_mock, extract_mock, urlretr
             dummy_zip = raw_dir / "ml-latest-small.zip"
             dummy_zip.touch()  # this creates an empty file
 
-            download_raw_data.main()
+            download_raw_data()
 
             assert raw_dir.exists()
             urlretrieve_mock.assert_called_once()
