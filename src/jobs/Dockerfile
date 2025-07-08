@@ -49,7 +49,7 @@ RUN touch /app/log/cron.log
 COPY src/ /app/src/
 COPY data/ /app/data/
 COPY models/ /app/models/
-COPY log/ /app/
+COPY log/ /app/log/
 
 # Start the cron service and tail the log file
 # Here a workaround to ensure the environment variables are available
