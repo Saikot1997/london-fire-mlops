@@ -42,17 +42,17 @@ RUN chmod +x /app/src/jobs/crontab
 RUN crontab /app/src/jobs/crontab
 
 # Create the log file to be able to run tail
-RUN mkdir -p /app/log
-RUN touch /app/log/cron.log
+RUN mkdir -p /app/logs
+RUN touch /app/logs/cron.log
 
 # Copy your app code
 COPY src/ /app/src/
 COPY data/ /app/data/
 COPY models/ /app/models/
-COPY log/ /app/log/
+COPY logs/ /app/logs/
 
 # Start the cron service and tail the log file
 # Here a workaround to ensure the environment variables are available
 # -> first dump environment variabels to /tmp/container.env
 # -> then they are read by the cron job from that file
-CMD ["sh", "-c", "printenv > /tmp/container.env && cron && tail -f /app/log/cron.log"]
+CMD ["sh", "-c", "printenv > /tmp/container.env && cron && tail -f /app/logs/cron.log"]

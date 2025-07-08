@@ -8,6 +8,7 @@ WORKDIR /app
 # Copy project files
 COPY src/ /app/src/
 COPY static/ /app/static/
+COPY logs/ /app/logs/
 
 # Install dependencies
 RUN pip install --no-cache-dir -r src/app/requirements.txt
@@ -16,4 +17,4 @@ RUN pip install --no-cache-dir -r src/app/requirements.txt
 EXPOSE 8501
 
 # Run Streamlit app
-CMD ["streamlit", "run", "src/app/app.py"]
+CMD ["sh", "-c", "streamlit run src/app/app.py 2>&1 | tee /app/logs/streamlit.log"]
