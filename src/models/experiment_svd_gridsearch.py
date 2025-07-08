@@ -283,9 +283,11 @@ def register_best_model(best_model, best_params, best_rmse, experiment_name="SVD
         model_file = models_path / "svd_best_model.pkl"
         with open(model_file, "wb") as f:
             pickle.dump(best_model, f)
+            
+        
         # Log as a pyfunc model
         mlflow.pyfunc.log_model(
-            artifact_path="model",
+            name="model",
             python_model=SurpriseSVDWrapper(),
             artifacts={"svd_model": str(model_file)}
         )
@@ -316,6 +318,14 @@ def register_best_model_if_better(best_model, best_params, best_rmse, experiment
         with mlflow.start_run(run_name="best_model") as run:
             mlflow.log_params(best_params)
             mlflow.log_metric("rmse", best_rmse)
+            
+            model_savedir = Path(f"mlruns/{run.info.experiment_id}/{run.info.run_id}/artifacts/model")
+            os.makedirs(model_savedir, exist_ok=True)
+            model_savepath = model_savedir / "model.pkl"
+            with open(model_savepath, "wb") as f:
+                pickle.dump(best_model, f)
+            print("Saved model to " + str(model_savepath))
+            
             # Save and log as pyfunc model (see previous answer)
             # class SurpriseSVDWrapper(mlflow.pyfunc.PythonModel):
             #     def load_context(self, context) -> None:
@@ -328,10 +338,13 @@ def register_best_model_if_better(best_model, best_params, best_rmse, experiment
             model_file = models_path / "svd_best_model.pkl"
             with open(model_file, "wb") as f:
                 pickle.dump(best_model, f)
+            input_example = fetch_ratings().head().rename(columns={"userid": "user", "movieid": "item"})
+
             mlflow.pyfunc.log_model(
-                artifact_path="model",
+                name="model",
                 python_model=SurpriseSVDWrapper(),
-                artifacts={"svd_model": str(model_file)}
+                artifacts={"svd_model": str(model_file)},
+                input_example=input_example[["user", "item"]]
             )
             model_uri = f"runs:/{run.info.run_id}/model"
             mlflow.register_model(model_uri, model_name)
@@ -386,7 +399,7 @@ def run_grid_search_with_mlflow():
     
     # edit parameters for grid search here, EDIT HERE, edit params here
     param_grid = {
-        'n_factors': [125, 175],
+        'n_factors': [125, 150, 175],
         'n_epochs': [50],
         'lr_all': [0.01],
         'reg_all': [0.1],
@@ -447,12 +460,28 @@ def run_grid_search_with_mlflow():
             #     pickle.dump(model, f)
             # mlflow.log_artifact(str(model_savepath), artifact_path="models")
         
-            with TemporaryDirectory() as tmpdir:
-                model_savepath = Path(tmpdir) / "svd_model.pkl"
-                with open(model_savepath, "wb") as f:
-                    pickle.dump(model, f)
-                print(str(model_savepath))
-                mlflow.log_artifact(str(model_savepath), artifact_path="models")
+            # with TemporaryDirectory() as tmpdir:
+            #     model_savepath = Path(tmpdir) / "svd_model.pkl"
+            #     with open(model_savepath, "wb") as f:
+            #         pickle.dump(model, f)
+            #     print(str(model_savepath))
+            #     mlflow.log_artifact(str(model_savepath), artifact_path="model")
+            
+            # model_savedir = Path("mlruns/tmp")
+            # os.makedirs(model_savedir, exist_ok=True)
+            # model_savepath = model_savedir / "svd_model.pkl"
+            # with open(model_savepath, "wb") as f:
+            #     pickle.dump(model, f)
+            # print(str(model_savepath))
+            # mlflow.log_artifact(str(model_savedir), artifact_path="model")
+            
+            model_savedir = Path(f"mlruns/{run.info.experiment_id}/{run.info.run_id}/artifacts/model")
+            os.makedirs(model_savedir, exist_ok=True)
+            model_savepath = model_savedir / "svd_model.pkl"
+            with open(model_savepath, "wb") as f:
+                pickle.dump(model, f)
+            print("Saved model to " + str(model_savepath))
+            
             
 
             if rmse < best_rmse:

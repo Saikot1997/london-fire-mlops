@@ -116,7 +116,6 @@ services:
         --port 8085 \
         --backend-store-uri file:///mlruns \
         --default-artifact-root file:///mlruns \
-        --artifacts-destination file:///mlruns \
         --serve-artifacts \
         2>&1 | tee /app/logs/mlflow.log"
     ports:
