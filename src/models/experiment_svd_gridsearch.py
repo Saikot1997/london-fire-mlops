@@ -23,6 +23,7 @@ from tempfile import TemporaryDirectory
 load_dotenv()
 
 MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:8085")
+mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
 
 def precision_at_k(predictions, k=10, threshold=3.5):
     """Precision@K: relevant = prediction ≥ threshold"""
@@ -265,7 +266,7 @@ class SurpriseSVDWrapper(mlflow.pyfunc.PythonModel):
         with open(context.artifacts["svd_model"], "rb") as f:
             self.model = pickle.load(f)
     
-    def predict(self, context, model_input) -> np.ndarray:
+    def predict(self, context, model_input: pd.DataFrame, params=None) -> np.ndarray:
         return np.array([
             self.model.predict(row["user"], row["item"]).est
             for _, row in model_input.iterrows()
@@ -277,14 +278,18 @@ def register_best_model(best_model, best_params, best_rmse, experiment_name="SVD
     with mlflow.start_run(run_name="best_model") as run:
         mlflow.log_params(best_params)
         mlflow.log_metric("rmse", best_rmse)
-        model_path = "svd_best_model.pkl"
-        with open(model_path, "wb") as f:
+        models_path = Path(__file__).resolve().parents[2] / "models"
+        models_path.mkdir(exist_ok=True)
+        model_file = models_path / "svd_best_model.pkl"
+        with open(model_file, "wb") as f:
             pickle.dump(best_model, f)
+            
+        
         # Log as a pyfunc model
         mlflow.pyfunc.log_model(
-            artifact_path="model",
+            name="model",
             python_model=SurpriseSVDWrapper(),
-            artifacts={"svd_model": model_path}
+            artifacts={"svd_model": str(model_file)}
         )
         model_uri = f"runs:/{run.info.run_id}/model"
         mlflow.register_model(model_uri, "SurpriseSVD", tags={"best_model": "true"})
@@ -313,20 +318,33 @@ def register_best_model_if_better(best_model, best_params, best_rmse, experiment
         with mlflow.start_run(run_name="best_model") as run:
             mlflow.log_params(best_params)
             mlflow.log_metric("rmse", best_rmse)
-            # Save and log as pyfunc model (see previous answer)
-            class SurpriseSVDWrapper(mlflow.pyfunc.PythonModel):
-                def load_context(self, context) -> None:
-                    with open(context.artifacts["svd_model"], "rb") as f:
-                        self.model = pickle.load(f)
-                def predict(self, context, model_input):
-                    return [self.model.predict(row["user"], row["item"]).est for _, row in model_input.iterrows()]
-            model_path = "svd_best_model.pkl"
-            with open(model_path, "wb") as f:
+            
+            model_savedir = Path(f"mlruns/{run.info.experiment_id}/{run.info.run_id}/artifacts/model")
+            os.makedirs(model_savedir, exist_ok=True)
+            model_savepath = model_savedir / "model.pkl"
+            with open(model_savepath, "wb") as f:
                 pickle.dump(best_model, f)
+            print("Saved model to " + str(model_savepath))
+            
+            # Save and log as pyfunc model (see previous answer)
+            # class SurpriseSVDWrapper(mlflow.pyfunc.PythonModel):
+            #     def load_context(self, context) -> None:
+            #         with open(context.artifacts["svd_model"], "rb") as f:
+            #             self.model = pickle.load(f)
+            #     def predict(self, context, model_input):
+            #         return [self.model.predict(row["user"], row["item"]).est for _, row in model_input.iterrows()]
+            models_path = Path(__file__).resolve().parents[2] / "models"
+            models_path.mkdir(exist_ok=True)
+            model_file = models_path / "svd_best_model.pkl"
+            with open(model_file, "wb") as f:
+                pickle.dump(best_model, f)
+            input_example = fetch_ratings().head().rename(columns={"userid": "user", "movieid": "item"})
+
             mlflow.pyfunc.log_model(
-                artifact_path="model",
+                name="model",
                 python_model=SurpriseSVDWrapper(),
-                artifacts={"svd_model": model_path}
+                artifacts={"svd_model": str(model_file)},
+                input_example=input_example[["user", "item"]]
             )
             model_uri = f"runs:/{run.info.run_id}/model"
             mlflow.register_model(model_uri, model_name)
@@ -351,7 +369,6 @@ def run_grid_search_with_mlflow():
     
     # Set up MLflow tracking
     mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
-    
     
     # Handle experiment creation/deletion
     client = mlflow.MlflowClient()
@@ -382,7 +399,7 @@ def run_grid_search_with_mlflow():
     
     # edit parameters for grid search here, EDIT HERE, edit params here
     param_grid = {
-        'n_factors': [125, 175],
+        'n_factors': [125, 150, 175],
         'n_epochs': [50],
         'lr_all': [0.01],
         'reg_all': [0.1],
@@ -434,15 +451,38 @@ def run_grid_search_with_mlflow():
             
 
             # model_savepath = get_model_savepath(run.info.experiment_id, run.info.run_id)
-            with TemporaryDirectory() as tmpdir:
-                model_savepath = Path(tmpdir) / "svd_model.pkl"
-                with open(model_savepath, "wb") as f:
-                    pickle.dump(model, f)
-                mlflow.log_artifact(str(model_savepath), artifact_path="models")
+            
+            # # Create a persistent artifact path inside the shared volume
+            # artifact_dir = Path("mlruns/tmp_artifacts")
+            # artifact_dir.mkdir(parents=True, exist_ok=True)
+            # model_savepath = Path(artifact_dir) / "svd_model.pkl"
             # with open(model_savepath, "wb") as f:
             #     pickle.dump(model, f)
+            # mlflow.log_artifact(str(model_savepath), artifact_path="models")
+        
+            # with TemporaryDirectory() as tmpdir:
+            #     model_savepath = Path(tmpdir) / "svd_model.pkl"
+            #     with open(model_savepath, "wb") as f:
+            #         pickle.dump(model, f)
+            #     print(str(model_savepath))
+            #     mlflow.log_artifact(str(model_savepath), artifact_path="model")
             
-            # mlflow.log_artifact("svd_model.pkl", artifact_path="svd_model")
+            # model_savedir = Path("mlruns/tmp")
+            # os.makedirs(model_savedir, exist_ok=True)
+            # model_savepath = model_savedir / "svd_model.pkl"
+            # with open(model_savepath, "wb") as f:
+            #     pickle.dump(model, f)
+            # print(str(model_savepath))
+            # mlflow.log_artifact(str(model_savedir), artifact_path="model")
+            
+            model_savedir = Path(f"mlruns/{run.info.experiment_id}/{run.info.run_id}/artifacts/model")
+            os.makedirs(model_savedir, exist_ok=True)
+            model_savepath = model_savedir / "svd_model.pkl"
+            with open(model_savepath, "wb") as f:
+                pickle.dump(model, f)
+            print("Saved model to " + str(model_savepath))
+            
+            
 
             if rmse < best_rmse:
                 best_rmse = rmse
@@ -488,8 +528,15 @@ def run_grid_search_with_mlflow():
         #     model_details = register_model(model_uri, "Best_SVD_Model", "best_svd_model")
 
 
-if __name__ == "__main__":
-    # run_grid_search()
+def main():
+    """
+    Main function to run the grid search and register the best model.
+    """
+    print("Starting SVD Grid Search with MLflow...")
     run_grid_search_with_mlflow()
-    
     print(get_best_model_and_params())
+    print("Grid search completed.")
+    
+
+if __name__ == "__main__":
+    main()

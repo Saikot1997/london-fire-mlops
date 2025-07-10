@@ -36,4 +36,5 @@ COPY models/ /app/models/
 
 EXPOSE 8000
 
-CMD ["uvicorn", "src.api.backend_api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+# CMD ["uvicorn", "src.api.backend_api:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["sh", "-c", "uvicorn src.api.backend_api:app --host 0.0.0.0 --port 8000 --reload 2>&1 | tee /app/logs/backend.log"]

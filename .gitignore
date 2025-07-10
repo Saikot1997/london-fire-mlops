@@ -102,5 +102,6 @@ notebooks/*
 models/*
 src/data/data_statistics.ipynb
 
-logs/
+logs/*
+!logs/.gitkeep
 mlruns/

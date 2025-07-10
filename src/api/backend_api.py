@@ -10,6 +10,7 @@ import bcrypt
 import jwt
 import os
 import time
+from prometheus_fastapi_instrumentator import Instrumentator
 
 from src.models import train_svd, recommend_svd
 from src.models import train_tfidf, recommend_tfidf
@@ -94,6 +95,14 @@ def health_check():
 @app.get("/favicon.ico", tags=["Utility"])
 async def favicon():
     return FileResponse("static/favicon.ico")
+
+# Prometheus metrics instrumentator
+instrumentator = Instrumentator().instrument(app)
+instrumentator.expose(app)
+
+@app.get("/metrics", tags=["Utility"])
+async def metrics():
+    return await instrumentator._metrics()
 
 @app.post("/auth/register", response_model=TokenResponse, summary="Register a new user", tags=["Authentication"])
 async def register_user(user: UserRegister, conn: AsyncConnection = Depends(get_db_conn)):
