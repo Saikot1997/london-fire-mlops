@@ -1,5 +1,6 @@
-# Popcorn Prophet
-## A MovieLens Recommendation System
+<img width="1024" height="1024" alt="01fbf4b5-9b5a-4925-8083-beb01c074dbc" src="https://github.com/user-attachments/assets/317cfaea-d71c-44d7-bd6a-c54872bc1edc" />
+
+# Popcorn Prophet: A MovieLens Recommendation System
 
 A complete movie recommendation system built with FastAPI, Streamlit, and PostgreSQL, featuring multiple recommendation algorithms (SVD, TF-IDF, Hybrid) with MLflow experiment tracking and Prometheus monitoring.
 
@@ -16,9 +17,7 @@ This project implements a production-ready movie recommendation system with:
 
 ## 🏗️ Architecture
 
-<img width="2244" height="963" alt="mov-preprocessing-pipeline_v1 5 drawio" src="https://github.com/user-attachments/assets/f03d8c5b-f853-4e35-bcd2-10bb35568a6a" />
-
-<img width="1343" height="1283" alt="mov-production-pipeline_v1 5 drawio" src="https://github.com/user-attachments/assets/a84fde01-6f12-4f71-bb18-b221dfd9f098" />
+<img width="2244" height="2402" alt="mov-pipeline_v1 5 drawio" src="https://github.com/user-attachments/assets/43a158e2-75c6-4664-84fd-3a901028d22c" />
 
 ## 🚀 Features
 
@@ -51,7 +50,7 @@ This project implements a production-ready movie recommendation system with:
 
 1. **Clone the repository:**
 ```bash
-git clone [<repository-url>](https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco.git)
+git clone https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco.git
 cd may25_bmlops_int_movie_reco
 ```
 
