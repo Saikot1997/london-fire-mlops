@@ -1,4 +1,5 @@
-<img width="1024" height="1024" alt="01fbf4b5-9b5a-4925-8083-beb01c074dbc" src="https://github.com/user-attachments/assets/317cfaea-d71c-44d7-bd6a-c54872bc1edc" />
+
+<img width="1536" height="1024" alt="ChatGPT Image Jul 11, 2025, 08_04_10 PM" src="https://github.com/user-attachments/assets/0ac0a791-f3ff-454b-b00d-f750c8b8103a" />
 
 # Popcorn Prophet: A MovieLens Recommendation System
 
@@ -7,7 +8,7 @@ A complete movie recommendation system built with FastAPI, Streamlit, and Postgr
 ## 🎯 Overview
 
 This project implements a production-ready movie recommendation system with:
-- **Multiple recommendation algorithms**: SVD (Collaborative Filtering), TF-IDF (Content-Based), and Hybrid approaches
+- **Multiple recommendation algorithms**: SVD (Collaborative Filtering), TF-IDF (Content-Based), and a Hybrid approach
 - **User authentication**: JWT-based authentication system
 - **Real-time recommendations**: RESTful API with FastAPI
 - **Interactive web interface**: Streamlit-based user interface
@@ -282,17 +283,106 @@ The system includes an automated daily pipeline that:
 ## 📝 Project Structure
 
 ```
-├── src/
-│   ├── api/                # FastAPI backend
-│   ├── app/                # Streamlit frontend
-│   ├── data/               # Data processing utilities
-│   ├── models/             # ML models and training scripts
-│   └── jobs/               # Scheduled jobs and pipelines
-├── monitoring/             # Prometheus & Grafana configs
-├── scripts/                # Utility scripts
-├── tests/                  # Test files
-├── docker-compose.yaml     # Docker orchestration
-└── pyproject.toml          # Python dependencies
+├── LICENSE                              # Project license
+├── README.md                           # This file
+├── .env                                # Environment variables (NOT in git)
+├── .env.template                       # Environment template (safe to commit)
+├── .gitignore                          # Git ignore rules
+├── docker-compose.yaml                 # Production Docker configuration
+├── docker-compose.override.yml         # Development Docker overrides
+├── requirements.txt                    # Python dependencies (legacy)
+├── pyproject.toml                      # Modern Python project configuration
+├── uv.lock                            # Locked dependency versions
+│
+├── src/                               # Source code
+│   ├── api/                           # FastAPI backend
+│   │   ├── Dockerfile                 # Backend container config
+│   │   ├── backend_api.py             # Main API application
+│   │   └── requirements.txt           # Backend dependencies
+│   ├── app/                           # Streamlit frontend
+│   │   ├── Dockerfile                 # Frontend container config
+│   │   ├── app.py                     # Main Streamlit app
+│   │   └── assets/                    # Static assets (images, etc.)
+│   ├── data/                          # Data processing utilities
+│   │   ├── db_utils.py                # Database connection utilities
+│   │   ├── download_raw_data.py       # Data download scripts
+│   │   ├── init_database.py           # Database initialization
+│   │   └── update_database.py         # Database update pipeline
+│   ├── jobs/                          # Scheduled jobs and pipelines
+│   │   ├── Dockerfile                 # Jobs container config
+│   │   ├── daily_pipeline.py          # Daily data/model pipeline
+│   │   └── crontab                    # Cron job configuration
+│   └── models/                        # ML models and training
+│       ├── experiment_svd_gridsearch.py    # SVD hyperparameter tuning
+│       ├── experiment_tfidf_gridsearch.py  # TF-IDF hyperparameter tuning
+│       ├── train_*.py                 # Individual model training
+│       └── recommend_*.py             # Model inference scripts
+│
+├── data/                              # Data storage (ignored by git)
+│   ├── db/                            # Database files
+│   │   └── movielens.sql              # Database schema
+│   └── raw/                           # Raw datasets
+│       └── ml-latest-small/           # MovieLens dataset
+│
+├── monitoring/                        # Monitoring configuration
+│   ├── prometheus/                    # Prometheus config
+│   │   ├── prometheus.yml             # Main Prometheus config
+│   │   └── alert.rules                # Alert rules
+│   ├── grafana/                       # Grafana config
+│   │   ├── dashboards/                # Pre-built dashboards
+│   │   └── provisioning/              # Grafana provisioning
+│   └── alertmanager/                  # Alertmanager config
+│
+├── scripts/                           # Utility scripts
+│   ├── fire_requests.py               # Load testing script
+│   ├── get_movielens_data.sh          # Data download script
+│   ├── dump_db.sh                     # Database backup script
+│   └── run_*.sh                       # Service startup scripts
+│
+├── tests/                             # Test files
+│   ├── test_app.py                    # Frontend tests
+│   ├── test_auth.py                   # Authentication tests
+│   ├── test_model_api.py              # Model API tests
+│   └── test_*.py                      # Other test modules
+│
+├── notebooks/                         # Jupyter notebooks (ignored by git)
+│   ├── playground.ipynb               # Experimentation notebook
+│   └── *.ipynb                        # Data analysis notebooks
+│
+├── logs/                              # Application logs (ignored by git)
+│   ├── .gitkeep                       # Keeps empty directory in git
+│   ├── backend.log                    # Backend API logs
+│   ├── frontend.log                   # Frontend logs
+│   ├── mlflow.log                     # MLflow server logs
+│   └── cron.log                       # Scheduled job logs
+│
+├── models/                            # Trained model artifacts (ignored by git)
+│   ├── svd_model_bundle.pkl           # SVD model bundle
+│   ├── tfidf_model_bundle.pkl         # TF-IDF model bundle
+│
+└── mlruns/                            # MLflow experiment tracking (ignored by git)
+    ├── experiments/                   # Experiment metadata
+    └── models/                        # Model registry
+
+```
+
+### Key Configuration Files
+
+#### **Environment Configuration**
+- **`.env`**: Contains sensitive environment variables (database passwords, API keys, etc.)
+  - ⚠️ **Never commit this file** - it's in `.gitignore`
+  - Required for the application to run
+- **`.env.template`**: Template showing required environment variables
+  - Safe to commit - contains no sensitive data
+  - Copy to `.env` and fill in your values
+
+#### **Git Configuration**
+- **`.gitignore`**: Defines what files Git should ignore
+  - Excludes sensitive files (`.env`, `*.log`)
+  - Excludes generated files (`__pycache__/`, `*.pyc`)
+  - Excludes large data files (`data/**`, `models/*`, `mlruns/`)
+  - Excludes development files (`notebooks/*`, `.vscode/`)
+
 ```
 
 ## 🤝 Contributing
