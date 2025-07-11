@@ -78,120 +78,6 @@ def fetch_ratings():
     return df
 
 
-# def run_grid_search():
-    
-#     print("Fetching data...")
-#     df = fetch_ratings()
-#     reader = Reader(rating_scale=(0.5, 5.0))
-#     data = Dataset.load_from_df(df[["userid", "movieid", "rating"]], reader)
-    
-
-#     # Define hyperparameter search space
-#     param_grid = {
-#         'n_factors': [50, 100],
-#         'n_epochs': [20, 30, 50],
-#         'lr_all': [0.001, 0.005, 0.01],
-#         'reg_all': [0.005, 0.02, 0.05],
-#         'random_state': [42],
-#     }
-
-#     print("Starting grid search...")
-#     gs = GridSearchCV(SVD, param_grid, measures=["rmse", "mae"], cv=5, joblib_verbose=2, refit=True)
-#     gs.fit(data)
-
-#     print("\n=== Best RMSE Score ===")
-#     print(gs.best_score["rmse"])
-#     best_params = gs.best_params["rmse"]
-#     print("Best parameters:", best_params)
-    
-
-#     # Optionally save best model
-#     best_model = gs.best_estimator["rmse"]
-     
-#     # # Step: Create fresh train/test split for evaluation
-#     trainset, testset = train_test_split(data, test_size=0.2, random_state=42)
-#     best_model.fit(trainset)
-#     predictions = best_model.test(testset)
-
-#     precision = precision_at_k(predictions, k=10)
-#     mapk = mean_average_precision_at_k(predictions, k=10)
-
-#     print("\n=== Custom Top-K Metrics ===")
-#     print(f"Precision@10: {precision:.4f}")
-#     print(f"MAP@10:       {mapk:.4f}")
-    
-#     # train best model on full dataset
-#     trainset = data.build_full_trainset()
-#     best_model.fit(trainset)
-    
-#     bundle = {
-#         "model": best_model,
-#         "best_params": gs.best_params["rmse"],
-#         "best_score": gs.best_score["rmse"],
-#         "trainset": trainset,
-#     }
-
-#     models_path = Path(__file__).resolve().parents[2] / "models"
-#     models_path.mkdir(exist_ok=True)
-#     with open(models_path / "svd_model_bundle.pkl", "wb") as f:
-#         import pickle
-#         pickle.dump(bundle, f)
-
-#     print("Best model retrained and saved to 'models/svd_model_bundle.pkl'.")
-
-
-# def get_best_svd_params(
-#     experiment_name="SVD_Grid_Search_Experiment",
-#     fallback_params=None,
-#     timeout_seconds=5
-# ):
-#     if fallback_params is None:
-#         fallback_params = {
-#             "n_factors": 100,
-#             "n_epochs": 30,
-#             "lr_all": 0.01,
-#             "reg_all": 0.05,
-#             "random_state": 42
-#         }
-
-#     try:
-#         # Quick check: is the server up?
-#         mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
-#         ping_url = mlflow.get_tracking_uri().rstrip("/") + "/api/2.0/mlflow/experiments/list"
-#         requests.get(ping_url, timeout=timeout_seconds)
-
-#         client = MlflowClient()
-#         experiment = client.get_experiment_by_name(experiment_name)
-#         if experiment is None:
-#             print(f"⚠️ No experiment named '{experiment_name}' found. Using fallback parameters.")
-#             return fallback_params
-
-#         runs = client.search_runs(
-#             experiment_ids=[experiment.experiment_id],
-#             order_by=["metrics.rmse ASC"],
-#             max_results=1
-#         )
-
-#         if not runs:
-#             print(f"⚠️ No successful runs found in experiment '{experiment_name}'. Using fallback.")
-#             return fallback_params
-
-#         best_run = runs[0]
-#         params = best_run.data.params
-
-#         return {
-#             "n_factors": int(params["n_factors"]),
-#             "n_epochs": int(params["n_epochs"]),
-#             "lr_all": float(params["lr_all"]),
-#             "reg_all": float(params["reg_all"]),
-#             "random_state": int(params.get("random_state", 42))
-#         }
-
-#     except Exception as e:
-#         print(f"⚠️ MLflow unreachable or failed. Using fallback parameters. Reason: {e}")
-#         return fallback_params
-
-
 def get_best_model_and_params(
     model_name="SurpriseSVD",
     metric_name="rmse",
@@ -481,8 +367,6 @@ def run_grid_search_with_mlflow():
             with open(model_savepath, "wb") as f:
                 pickle.dump(model, f)
             print("Saved model to " + str(model_savepath))
-            
-            
 
             if rmse < best_rmse:
                 best_rmse = rmse
