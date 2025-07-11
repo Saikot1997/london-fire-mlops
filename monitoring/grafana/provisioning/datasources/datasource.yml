@@ -10,6 +10,8 @@ deleteDatasources:
 datasources:
   # <string, required> data source name. Required
   - name: Prometheus
+    # <string, required> unique datasource UID
+    uid: prometheus
     # <string, required> type of data source. Required
     type: prometheus
     # <string, required> Access mode. direct or proxy. Required
