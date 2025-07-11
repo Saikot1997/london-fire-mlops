@@ -268,7 +268,10 @@ def main():
     if "movie_pool" not in st.session_state:
         st.session_state.movie_pool = get_movies_pool(n=N_MOVIES_POOL)
     if "movie_choices" not in st.session_state:
-        st.session_state.movie_choices = random.sample(st.session_state.movie_pool, k=N_MOVIES_VOTE)
+        # Safety check: ensure we don't sample more movies than available
+        available_movies = len(st.session_state.movie_pool)
+        sample_size = min(N_MOVIES_VOTE, available_movies) if available_movies > 0 else 0
+        st.session_state.movie_choices = random.sample(st.session_state.movie_pool, k=sample_size) if sample_size > 0 else []
     if "recommendations" not in st.session_state:
         st.session_state.recommendations = []
     if "jwt_token" not in st.session_state:
@@ -337,7 +340,10 @@ def main():
             fresh_candidates = [
                 m for m in st.session_state.movie_pool if m["movieid"] not in rated_ids
             ]
-            st.session_state.movie_choices = random.sample(fresh_candidates, k=N_MOVIES_VOTE)
+            # Safety check: ensure we don't sample more movies than available
+            available_candidates = len(fresh_candidates)
+            sample_size = min(N_MOVIES_VOTE, available_candidates) if available_candidates > 0 else 0
+            st.session_state.movie_choices = random.sample(fresh_candidates, k=sample_size) if sample_size > 0 else []
             st.rerun()
 
         # Display movie cards for rating
