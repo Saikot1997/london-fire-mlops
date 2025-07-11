@@ -146,7 +146,7 @@ endpoint_stats = {}  # Track stats per endpoint
 
 
 async def fire_request(session, url, method, payload=None):
-    global success, fail, sent, endpoint_stats
+    global success, fail, sent
     
     # Extract endpoint path for stats
     endpoint_path = url.split('/')[-1] if '/' in url else url
