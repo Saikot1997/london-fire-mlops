@@ -28,6 +28,8 @@ services:
       - db
     volumes:
       - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - back-tier
   
   frontend:
     container_name: frontend_container
@@ -49,9 +51,9 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
-      - back-tier
-    # depends_on:
-    #   - backend
+      - front-tier
+    depends_on:
+      - backend
 
   backend:
     container_name: backend_container
@@ -74,6 +76,7 @@ services:
       # - ./models:/models
       # - ./data:/data
     networks:
+      - front-tier
       - back-tier
 
   daily_pipeline:
@@ -94,6 +97,8 @@ services:
       # - ./mlruns:/mlruns
       # - ./models:/models
       # - ./data:/data
+    networks:
+      - back-tier
 
   # mlflow:
   #   container_name: mlflow_container
@@ -109,8 +114,6 @@ services:
   #     - .:/app
   #   environment:
   #     - MLFLOW_TRACKING_URI=http://0.0.0.0:8085
-  # #   # networks:
-  # #   #   - appnet
 
   mlflow:
     container_name: mlflow_container
@@ -131,49 +134,14 @@ services:
       - ./mlruns:/mlruns
     environment:
         - MLFLOW_TRACKING_URI=http://0.0.0.0:8085
-  #   # networks:
-  #   #   - appnet
+    networks:
+      - back-tier
 
 
 # -----------------------------------------------------------
 # Prometheus & Grafana Setup
 # -----------------------------------------------------------
 
-  # prometheus:
-  #   image: prom/prometheus:latest
-  #   ports:
-  #     - "9090:9090"
-  #   volumes:
-  #     - ./prometheus.yml:/etc/prometheus/prometheus.yml
-  #   command:
-  #     - "--config.file=/etc/prometheus/prometheus.yml"
-  #   restart: unless-stopped
-
-  # cadvisor:
-  #   image: gcr.io/cadvisor/cadvisor:latest
-  #   container_name: cadvisor
-  #   ports:
-  #     - "8080:8080"
-  #   volumes:
-  #     - /:/rootfs:ro
-  #     - /var/run:/var/run:rw
-  #     - /sys:/sys:ro
-  #     - /var/lib/docker/:/var/lib/docker:ro
-  #   restart: unless-stopped
-    
-  # node-exporter:
-  #   image: prom/node-exporter:latest
-  #   ports:
-  #     - "9100:9100"
-  #   restart: unless-stopped
-
-  # grafana:
-  #   image: grafana/grafana
-  #   ports:
-  #     - "3000:3000"
-  #   volumes:
-  #     - grafana_data:/var/lib/grafana
-  #   restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:v2.36.2
