@@ -153,7 +153,6 @@ def health_check():
 async def favicon():
     return FileResponse("static/favicon.ico")
 
-
 @app.post("/auth/register", response_model=TokenResponse, summary="Register a new user", tags=["Authentication"])
 async def register_user(user: UserRegister, conn: AsyncConnection = Depends(get_db_conn)):
     if not user.username or not user.username.strip():
@@ -350,3 +349,7 @@ instrumentator.instrument(app)
 # Expose metrics at /metrics endpoint (registers the /metrics route itself)
 # This MUST happen BEFORE the app starts its event loop and processes startup events.
 instrumentator.expose(app)
+
+@app.get("/metrics", tags=["Utility"])
+async def metrics():
+    return await instrumentator._metrics()
