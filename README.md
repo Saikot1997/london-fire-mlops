@@ -1,5 +1,6 @@
 
-<img width="1536" height="1024" alt="ChatGPT Image Jul 11, 2025, 08_04_10 PM" src="https://github.com/user-attachments/assets/0ac0a791-f3ff-454b-b00d-f750c8b8103a" />
+![Popcorn Prophet Logo](docs/images/logo-popcorn-prophet-dark.png#gh-dark-mode-only)
+![Popcorn Prophet Logo](docs/images/logo-popcorn-prophet-light.png#gh-light-mode-only)
 
 # Popcorn Prophet: A MovieLens Recommendation System
 
@@ -18,7 +19,7 @@ This project implements a production-ready movie recommendation system with:
 
 ## 🏗️ Architecture
 
-<img width="2244" height="2402" alt="mov-pipeline_v1 5 drawio" src="https://github.com/user-attachments/assets/43a158e2-75c6-4664-84fd-3a901028d22c" />
+![Architecture Graph](docs/images/pipelines_v1.5.svg)
 
 ## 🚀 Features
 
@@ -57,8 +58,10 @@ cd may25_bmlops_int_movie_reco
 
 2. **Set up environment variables:**
 ```bash
-cp .env.example .env
+cp .env.template .env
 # Edit .env with your configuration
+# It is highly recommmended to at least add a TMDB API key to display movie posters!
+# See How-to further below
 ```
 
 3. **Choose your deployment mode:**
@@ -366,23 +369,6 @@ The system includes an automated daily pipeline that:
 
 ```
 
-### Key Configuration Files
-
-#### **Environment Configuration**
-- **`.env`**: Contains sensitive environment variables (database passwords, API keys, etc.)
-  - ⚠️ **Never commit this file** - it's in `.gitignore`
-  - Required for the application to run
-- **`.env.template`**: Template showing required environment variables
-  - Safe to commit - contains no sensitive data
-  - Copy to `.env` and fill in your values
-
-#### **Git Configuration**
-- **`.gitignore`**: Defines what files Git should ignore
-  - Excludes sensitive files (`.env`, `*.log`)
-  - Excludes generated files (`__pycache__/`, `*.pyc`)
-  - Excludes large data files (`data/**`, `models/*`, `mlruns/`)
-  - Excludes development files (`notebooks/*`, `.vscode/`)
-
 ## 🤝 Contributing
 
 1. Fork the repository
@@ -404,6 +390,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - [Streamlit](https://streamlit.io/) for the web interface
 
 --------
-
-<p><small>Project based on the <a target="_blank" href="https://drivendata.github.io/cookiecutter-data-science/">cookiecutter data science project template</a>. #cookiecutterdatascience</small></p>
-

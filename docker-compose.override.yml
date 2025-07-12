@@ -1,0 +1,48 @@
+# docker-compose.override.yml
+# overrides docker-compose.yaml
+# 
+# How to use:
+# 
+# Development (default):
+# 
+#     docker-compose up -d
+# 
+# → automatically includes the override
+# 
+# Production (no override):
+# 
+#     docker-compose -f docker-compose.yml up -d
+# 
+version: '3.8'
+
+services:
+
+  db:
+    ports:
+    - "${DB_PORT:-5432}:5432"
+
+  frontend:
+    # Allow frontend container to reach a backend running on the host machine (for local dev)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  mlflow:
+    ports:
+      - "8085:8085"
+
+  prometheus:
+    ports:
+      - "9090:9090"
+
+  node-exporter:
+    ports:
+      - "9110:9100"
+
+  alertmanager:
+    ports:
+      - "9093:9093"
+
+  cadvisor:
+    ports:
+      - "8080:8080"
+
