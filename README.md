@@ -383,8 +383,6 @@ The system includes an automated daily pipeline that:
   - Excludes large data files (`data/**`, `models/*`, `mlruns/`)
   - Excludes development files (`notebooks/*`, `.vscode/`)
 
-```
-
 ## 🤝 Contributing
 
 1. Fork the repository
