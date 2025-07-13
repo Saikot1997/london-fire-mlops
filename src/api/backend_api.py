@@ -185,12 +185,8 @@ async def evaluate_model_quality(model_type: str):
     Evaluate model quality metrics (Precision@10, MAP@10) and update Prometheus metrics.
     This function loads test data and evaluates the trained model.
     """
-    import sys
-    import os
-    sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'models'))
-    
     try:
-        from workarounds import precision_at_k, mean_average_precision_at_k
+        from src.models.workarounds import precision_at_k, mean_average_precision_at_k
         import pandas as pd
         import pickle
         from scipy.sparse import csr_matrix
