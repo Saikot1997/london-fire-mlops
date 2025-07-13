@@ -67,12 +67,16 @@ cp .env.template .env
 # 2. Edit .env file (add TMDB API key)
 vim .env
 
-# 3. Start with Docker
+# 3. Start with Docker (includes comprehensive monitoring stack)
 docker-compose up -d
 
-# 4. Access the app
-open http://localhost:8501
+# 4. Access the app and monitoring dashboards
+open http://localhost:8501  # Main application
+open http://localhost:3000  # Grafana dashboards  
+open http://localhost:8000/metrics  # Prometheus metrics
 ```
+
+**New in dh-dev branch**: Enhanced monitoring with 30+ Prometheus metrics, 5 Grafana dashboards, comprehensive alerting, and modern FastAPI lifespan management.
 
 ## :building_construction: Architecture
 
@@ -155,9 +159,13 @@ The **PostgreSQL** database follows a normalized schema designed for efficient m
 
 ### Monitoring & Observability
 - **MLflow**: Experiment tracking, model versioning, and deployment
-- **Prometheus**: API metrics, request rates, and performance monitoring
-- **Grafana**: Visual dashboards for system health and usage patterns
-- **Custom Metrics**: Recommendation latency, success rates, and user engagement
+- **Prometheus**: Comprehensive metrics collection with custom ML model metrics
+- **Grafana**: Visual dashboards for system health, performance, and ML model monitoring
+- **Alertmanager**: Real-time alerting for system issues and model performance degradation
+- **Custom ML Metrics**: Model quality tracking (Precision@10, MAP@10), training duration, performance drift detection
+- **API Metrics**: Request latency, error rates, success rates, and user engagement tracking
+- **Container Monitoring**: Docker container resource usage and health monitoring
+- **Database Monitoring**: PostgreSQL performance metrics and connection health
 
 ## :package: Installation
 
@@ -210,13 +218,14 @@ docker-compose up -d
 **Development services accessible at:**
 - **Frontend**: http://localhost:8501
 - **API Documentation**: http://localhost:8000/docs
+- **Prometheus Metrics**: http://localhost:8000/metrics
 - **MLflow**: http://localhost:8085
-- **Grafana**: http://localhost:3000
+- **Grafana**: http://localhost:3000 (admin/admin)
 - **Prometheus**: http://localhost:9090
+- **Alertmanager**: http://localhost:9093
 - **pgAdmin**: http://localhost:5050
 - **cAdvisor**: http://localhost:8080
 - **Node Exporter**: http://localhost:9110
-- **Alertmanager**: http://localhost:9093
 - **Database**: localhost:5432
 
 #### (b) Production Mode (Only user-facing services exposed)
@@ -229,7 +238,8 @@ docker-compose -f docker-compose.yml up -d
 **Production services accessible at:**
 - **Frontend**: http://localhost:8501
 - **API Documentation**: http://localhost:8000/docs
-- **Grafana**: http://localhost:3000
+- **Prometheus Metrics**: http://localhost:8000/metrics
+- **Grafana**: http://localhost:3000 (admin/admin)
 - **pgAdmin**: http://localhost:5050
 
 *Note: In production mode, internal services (MLflow, Prometheus, database, etc.) are not exposed to localhost for security reasons but are accessible within the Docker network.*
@@ -357,9 +367,15 @@ The application uses two Docker networks:
 - `GET /hybrid/recommend/{user_id}` - Hybrid recommendations
 
 ### Model Training
-- `POST /svd/train` - Train SVD model
-- `POST /tfidf/train` - Train TF-IDF model
-- `POST /hybrid/train` - Train hybrid model
+- `POST /svd/train` - Train SVD model with performance tracking
+- `POST /tfidf/train` - Train TF-IDF model with performance tracking
+- `POST /hybrid/train` - Train hybrid model with performance tracking
+
+### Model Quality & Monitoring
+- `POST /models/evaluate/{model_type}` - Manually trigger model quality evaluation
+- `GET /models/metrics` - Get current model quality metrics (Precision@10, MAP@10)
+- `POST /models/evaluate_all` - Evaluate all trained models
+- `GET /metrics` - Prometheus metrics endpoint for monitoring and alerting
 
 ## :microscope: Machine Learning Pipeline
 
@@ -385,29 +401,131 @@ python src/jobs/daily_pipeline.py
 ## :chart_with_upwards_trend: Monitoring
 
 ### Prometheus Metrics
-- `movie_recommendation_requests_total` - Total recommendation requests
-- `movie_recommendation_duration_seconds` - Recommendation latency
-- `user_ratings_total` - Total user ratings
-- `model_training_duration_seconds` - Model training time
+The system exposes comprehensive metrics for monitoring:
+
+#### ML Model Quality Metrics
+- `model_precision_at_10` - Model Precision@10 metric for recommendation quality
+- `model_map_at_10` - Model Mean Average Precision@10 metric
+- `model_training_duration_seconds` - Time spent training recommendation models
+- `model_training_total` - Total number of model training operations (success/failed)
+- `model_evaluation_duration_seconds` - Time spent evaluating model performance
+
+#### API Performance Metrics
+- `movie_recommendation_requests_total` - Total recommendation requests by algorithm and status
+- `movie_recommendation_duration_seconds` - Recommendation latency by algorithm
+- `user_ratings_total` - Total user ratings submitted by rating value
+- `http_request_duration_seconds` - HTTP request latency tracking
+- `http_requests_total` - HTTP request counts by status code
+
+#### System Metrics
+- `up` - Service availability status
+- `node_load1` - System load average
+- `node_memory_*` - Memory usage statistics
+- `node_cpu_*` - CPU usage metrics
+- `container_*` - Docker container resource usage
 
 ### Grafana Dashboards
-- API performance metrics
-- User engagement statistics
-- Model training metrics
-- System resource utilization
+Pre-configured dashboards for comprehensive monitoring:
+- **System Overview**: High-level system health and performance metrics
+- **Backend Monitoring**: API performance, request rates, and response times
+- **System Monitoring**: Detailed system resource utilization and Docker container metrics
+- **PostgreSQL Monitoring**: Database performance and connection health
+- **ML Model Monitoring**: Model quality metrics, training performance, and drift detection
+
+### Alerting
+Comprehensive alerting rules configured in Prometheus with Alertmanager:
+
+#### Service Availability Alerts
+- Service down detection for all components (API, database, MLflow, frontend)
+- Container health monitoring and restart alerts
+
+#### Performance Alerts  
+- High CPU usage (>80% warning, >95% critical)
+- High memory usage (>80% warning, >95% critical)
+- High system load and disk space warnings
+- API response time degradation (>2s warning, >5s critical)
+- High error rates (>10% error rate)
+
+#### ML Model Quality Alerts
+- **Model Performance Degradation**: Precision@10 drops below 15% (warning) or 10% (critical)
+- **Model Accuracy Drift**: Significant performance changes compared to historical baselines
+- **Training Failures**: Immediate alerts on model training failures
+- **Slow Training**: Alerts when model training takes longer than expected (>5 minutes)
+- **Low MAP@10 Performance**: Alerts when Mean Average Precision drops below acceptable thresholds
+
+All alerts are automatically routed to Alertmanager for notification management.
+
+## :sparkles: Recent Enhancements (dh-dev branch)
+
+### Advanced ML Model Monitoring
+- **Model Quality Metrics**: Added comprehensive tracking of Precision@10 and MAP@10 for all recommendation models
+- **Performance Drift Detection**: Automated detection of model performance degradation over time
+- **Training Lock Management**: Thread-safe model training with concurrent request protection
+- **Model Evaluation Pipeline**: Automated model quality assessment after each training cycle
+
+### Enhanced Monitoring & Alerting
+- **Comprehensive Prometheus Integration**: 30+ custom metrics covering ML models, API performance, and system health
+- **Advanced Alerting Rules**: 20+ alert rules for proactive monitoring of model performance, system health, and service availability
+- **ML-Specific Alerts**: Purpose-built alerts for model performance degradation, training failures, and accuracy drift
+- **Grafana Dashboard Suite**: 5 pre-configured dashboards for different monitoring aspects
+
+### API Improvements
+- **FastAPI Lifespan Management**: Modernized from deprecated `@app.on_event` to lifespan context managers
+- **Enhanced Error Handling**: Improved error tracking and metrics collection for all endpoints
+- **Model Quality Endpoints**: New REST APIs for manual model evaluation and metrics retrieval
+- **Prometheus Instrumentator**: Comprehensive API instrumentation with request tracking and performance metrics
+
+### Infrastructure Enhancements
+- **Docker Compose Override**: Development-friendly configuration with exposed ports for debugging
+- **Container Monitoring**: Integrated cAdvisor and node-exporter for container and system monitoring
+- **Alertmanager Integration**: Complete alerting pipeline with notification routing
+- **Service Discovery**: Enhanced Prometheus configuration with automatic service discovery
+
+### Testing & Validation
+- **Metrics Testing Framework**: Automated testing of Prometheus metrics configuration
+- **Load Testing Improvements**: Enhanced load testing scripts with better monitoring integration
+- **Database Testing**: Improved test isolation with dedicated database setup/teardown procedures
 
 ## :test_tube: Testing
 
 ### Load Testing
-Use the included load testing script:
+Use the included load testing script with enhanced monitoring:
 
 ```bash
+# Basic load test
 python scripts/fire_requests.py --rate 10 --duration 60
+
+# Advanced load test with different patterns
+python scripts/fire_requests.py --rate 20 --duration 120 --endpoint-pattern "random"
 ```
 
 ### Unit Tests
 ```bash
+# Run all tests
 pytest tests/
+
+# Run specific test categories
+pytest tests/test_auth.py           # Authentication tests
+pytest tests/test_model_api.py      # Model API tests
+pytest tests/test_app.py           # Frontend tests
+```
+
+### Monitoring & Metrics Tests
+```bash
+# Test Prometheus metrics configuration
+python tests/test_backend_metrics.py
+
+# Validate all model quality metrics are properly configured
+python -c "from tests.test_backend_metrics import test_model_metrics; test_model_metrics()"
+```
+
+### Database Tests
+```bash
+# Test database operations
+pytest tests/test_make_dataset.py
+
+# Test database initialization and cleanup
+python src/data/init_database.py --test-mode
 ```
 
 ## :repeat: Data Pipeline
@@ -468,12 +586,14 @@ The system includes an automated daily pipeline that:
 │
 ├── monitoring/                        # Monitoring configuration
 │   ├── prometheus/                    # Prometheus config
-│   │   ├── prometheus.yml             # Main Prometheus config
-│   │   └── alert.rules                # Alert rules
+│   │   ├── prometheus.yml             # Main Prometheus config with service discovery
+│   │   └── alert.rules                # Comprehensive alerting rules (30+ alerts)
 │   ├── grafana/                       # Grafana config
-│   │   ├── dashboards/                # Pre-built dashboards
-│   │   └── provisioning/              # Grafana provisioning
-│   └── alertmanager/                  # Alertmanager config
+│   │   ├── dashboards/                # Pre-built dashboards (5 dashboards)
+│   │   └── provisioning/              # Grafana provisioning with datasources
+│   ├── alertmanager/                  # Alertmanager config
+│   │   └── config.yml                 # Alert routing and notification config
+│   └── bak/                           # Backup monitoring configurations
 │
 ├── scripts/                           # Utility scripts
 │   ├── fire_requests.py               # Load testing script
@@ -485,6 +605,7 @@ The system includes an automated daily pipeline that:
 │   ├── test_app.py                    # Frontend tests
 │   ├── test_auth.py                   # Authentication tests
 │   ├── test_model_api.py              # Model API tests
+│   ├── test_backend_metrics.py        # Monitoring metrics validation tests
 │   └── test_*.py                      # Other test modules
 │
 ├── notebooks/                         # Jupyter notebooks (ignored by git)
