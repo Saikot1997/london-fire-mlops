@@ -4,9 +4,29 @@
 
 # Popcorn Prophet: A MovieLens Recommendation System
 
+<!-- Core Project Status -->
+![CI](https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco/actions/workflows/ci.yaml/badge.svg)
+![Release](https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco/actions/workflows/release.yaml/badge.svg)
+![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
+
+<!-- Technology Stack -->
+![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=flat&logo=fastapi)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat&logo=postgresql&logoColor=white)
+![MLflow](https://img.shields.io/badge/MLflow-0194E2?style=flat&logo=mlflow&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
+
+<!-- Deployment -->
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white)
+![Docker Pulls (Frontend)](https://img.shields.io/docker/pulls/anatoliulmer/frontend?label=docker%20pulls%20(frontend))
+![Docker Pulls (Backend)](https://img.shields.io/docker/pulls/anatoliulmer/backend?label=docker%20pulls%20(backend))
+
 A complete movie recommendation system built with FastAPI, Streamlit, and PostgreSQL, featuring multiple recommendation algorithms (SVD, TF-IDF, Hybrid) with MLflow experiment tracking and Prometheus monitoring.
 
-## 🎯 Overview
+## :dart: Overview
 
 This project implements a production-ready movie recommendation system with:
 - **Multiple recommendation algorithms**: SVD (Collaborative Filtering), TF-IDF (Content-Based), and a Hybrid approach
@@ -17,11 +37,109 @@ This project implements a production-ready movie recommendation system with:
 - **Performance monitoring**: Prometheus + Grafana dashboards
 - **Containerized deployment**: Docker Compose orchestration
 
-## 🏗️ Architecture
+## :clipboard: Table of Contents
+
+- [:dart: Overview](#dart-overview)
+- [:zap: Quick Start Summary](#zap-quick-start-summary)
+- [:building_construction: Architecture](#building_construction-architecture)
+- [:file_cabinet: Database Schema](#file_cabinet-database-schema)
+- [:rocket: Features](#rocket-features)
+- [:package: Installation](#package-installation)
+- [:wrench: Configuration](#wrench-configuration)
+- [:bar_chart: API Endpoints](#bar_chart-api-endpoints)
+- [:microscope: Machine Learning Pipeline](#microscope-machine-learning-pipeline)
+- [:chart_with_upwards_trend: Monitoring](#chart_with_upwards_trend-monitoring)
+- [:test_tube: Testing](#test_tube-testing)
+- [:repeat: Data Pipeline](#repeat-data-pipeline)
+- [:memo: Project Structure](#memo-project-structure)
+- [:handshake: Contributing](#handshake-contributing)
+- [:page_facing_up: License](#page_facing_up-license)
+- [:pray: Acknowledgments](#pray-acknowledgments)
+
+## :zap: Quick Start Summary
+
+```bash
+# 1. Clone and setup
+git clone https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco.git
+cd may25_bmlops_int_movie_reco
+cp .env.template .env
+
+# 2. Edit .env file (add TMDB API key)
+vim .env
+
+# 3. Start with Docker
+docker-compose up -d
+
+# 4. Access the app
+open http://localhost:8501
+```
+
+## :building_construction: Architecture
 
 ![Architecture Graph](docs/images/pipelines_v1.5.svg)
 
-## 🚀 Features
+## :file_cabinet: Database Schema
+
+![Entity Relationship Diagram](docs/images/database-erd.svg)
+
+The **PostgreSQL** database follows a normalized schema designed for efficient movie recommendation queries:
+
+### Core Tables
+
+#### **movies**
+- **movieId** (SERIAL, PRIMARY KEY): Unique movie identifier
+- **title** (TEXT, NOT NULL): Movie title
+- **year** (INT): Release year
+
+#### **users**
+- **userId** (SERIAL, PRIMARY KEY): Auto-incrementing user identifier
+- **username** (TEXT): User login name
+- **password** (TEXT): Hashed password for authentication
+
+#### **ratings**
+- **userId** (INT, NOT NULL): User who rated the movie
+- **movieId** (INT, NOT NULL): Movie being rated
+- **rating** (REAL, NOT NULL): Rating value (0.5-5.0 scale)
+- **timestamp** (BIGINT): Unix timestamp of rating
+- **PRIMARY KEY**: Composite key (userId, movieId)
+
+#### **genres**
+- **genreId** (SERIAL, PRIMARY KEY): Auto-incrementing genre identifier
+- **name** (TEXT, UNIQUE, NOT NULL): Genre name (e.g., "Action", "Comedy")
+
+#### **movieGenres** (Junction Table)
+- **movieId** (INT, NOT NULL): Reference to movie
+- **genreId** (INT, NOT NULL): Reference to genre
+- **PRIMARY KEY**: Composite key (movieId, genreId)
+
+#### **tags**
+- **userId** (INT): User who created the tag
+- **movieId** (INT, NOT NULL): Movie being tagged
+- **tag** (TEXT, NOT NULL): Tag content
+- **timestamp** (BIGINT): Unix timestamp of tag creation
+
+#### **links**
+- **movieId** (INT, PRIMARY KEY): Reference to movie
+- **imdbId** (TEXT): IMDb movie identifier
+- **tmdbId** (INT): The Movie Database (TMDB) identifier
+
+### Key Relationships
+
+- **Users ↔ Ratings**: One-to-many (users can rate multiple movies)
+- **Movies ↔ Ratings**: One-to-many (movies can be rated by multiple users)
+- **Movies ↔ Genres**: Many-to-many (via movieGenres junction table)
+- **Movies ↔ Links**: One-to-one (each movie has external identifiers)
+- **Users ↔ Tags**: One-to-many (users can tag multiple movies)
+- **Movies ↔ Tags**: One-to-many (movies can have multiple tags)
+
+### Database Design Features
+
+- **Normalized Structure**: Genres are stored in a separate table to avoid redundancy
+- **Composite Primary Keys**: Ratings and movieGenres use composite keys for data integrity
+- **Foreign Key Constraints**: Ensure referential integrity across tables
+- **External Integration**: Links table enables integration with IMDb and TMDB APIs
+
+## :rocket: Features
 
 ### Core Features
 - **User Management**: Registration, login, and JWT authentication
@@ -41,14 +159,15 @@ This project implements a production-ready movie recommendation system with:
 - **Grafana**: Visual dashboards for system health and usage patterns
 - **Custom Metrics**: Recommendation latency, success rates, and user engagement
 
-## 📦 Installation
+## :package: Installation
 
 ### Prerequisites
 - Docker & Docker Compose
 - Python 3.10+ (for local development)
 - Git
 
-### Quick Start with Docker
+
+### :rocket: Quick Start with Docker
 
 1. **Clone the repository:**
 ```bash
@@ -58,15 +177,30 @@ cd may25_bmlops_int_movie_reco
 
 2. **Set up environment variables:**
 ```bash
+# Copy the template to create your .env file
 cp .env.template .env
-# Edit .env with your configuration
-# It is highly recommmended to at least add a TMDB API key to display movie posters!
-# See How-to further below
+
+# Edit .env with your actual values
+vim .env
 ```
 
-3. **Choose your deployment mode:**
+3. **Configure required values in `.env`:**
+   - Replace `CHANGE_ME_YOUR_TMDB_API_KEY` with your actual TMDB API key
+   - Replace `CHANGE_ME_SECURE_PASSWORD` with a secure database password
+   - Replace `CHANGE_ME_MINIMUM_32_CHARACTERS_RANDOM_STRING` with a secure JWT secret
 
-#### Development Mode (All services accessible)
+4. **Generate secure values (optional):**
+```bash
+# Generate a secure JWT secret key
+python -c "import secrets; print('JWT_SECRET_KEY=' + secrets.token_urlsafe(32))"
+
+# Generate a secure database password
+python -c "import secrets; print('DB_PASSWORD=' + secrets.token_urlsafe(16))"
+```
+
+5. **Start the application:**
+
+#### (a) Development Mode (All services accessible)
 ```bash
 # Includes docker-compose.override.yml automatically
 # Exposes all ports for debugging and development
@@ -85,7 +219,7 @@ docker-compose up -d
 - **Alertmanager**: http://localhost:9093
 - **Database**: localhost:5432
 
-#### Production Mode (Only user-facing services exposed)
+#### (b) Production Mode (Only user-facing services exposed)
 ```bash
 # Uses only docker-compose.yml (no override)
 # Only exposes essential user-facing services
@@ -114,7 +248,7 @@ pip install -r requirements.txt
 2. **Set up the database:**
 ```bash
 docker-compose up -d db
-python src/data/update_database.py
+python src/data/init_database.py
 ```
 
 3. **Run services locally:**
@@ -129,7 +263,12 @@ streamlit run src/app/app.py --server.port 8501
 mlflow server --host 0.0.0.0 --port 8085
 ```
 
-## 🔧 Configuration
+4. **Access services:**
+   - Frontend: http://localhost:8501
+   - API: http://localhost:8000/docs
+   - MLflow: http://localhost:8085
+
+## :wrench: Configuration
 
 ### Environment Variables
 
@@ -196,7 +335,7 @@ The application uses two Docker networks:
 - **front-tier**: User-facing services (frontend, grafana)
 - **back-tier**: Internal services (database, mlflow, monitoring)
 
-## 📊 API Endpoints
+## :bar_chart: API Endpoints
 
 ### Authentication
 - `POST /auth/register` - Register new user
@@ -222,7 +361,7 @@ The application uses two Docker networks:
 - `POST /tfidf/train` - Train TF-IDF model
 - `POST /hybrid/train` - Train hybrid model
 
-## 🔬 Machine Learning Pipeline
+## :microscope: Machine Learning Pipeline
 
 ### Model Training
 The system includes automated hyperparameter tuning with MLflow tracking:
@@ -243,7 +382,7 @@ python src/jobs/daily_pipeline.py
 - **TF-IDF**: Good for new users based on movie genres
 - **Hybrid**: Combines both approaches for balanced recommendations
 
-## 📈 Monitoring
+## :chart_with_upwards_trend: Monitoring
 
 ### Prometheus Metrics
 - `movie_recommendation_requests_total` - Total recommendation requests
@@ -257,7 +396,7 @@ python src/jobs/daily_pipeline.py
 - Model training metrics
 - System resource utilization
 
-## 🧪 Testing
+## :test_tube: Testing
 
 ### Load Testing
 Use the included load testing script:
@@ -271,7 +410,7 @@ python scripts/fire_requests.py --rate 10 --duration 60
 pytest tests/
 ```
 
-## 🔄 Data Pipeline
+## :repeat: Data Pipeline
 
 ### Daily Pipeline
 The system includes an automated daily pipeline that:
@@ -283,18 +422,18 @@ The system includes an automated daily pipeline that:
 - **MovieLens Dataset**: User ratings and movie metadata
 - **TMDB API**: Movie posters and additional metadata
 
-## 📝 Project Structure
+## :memo: Project Structure
 
 ```
-├── LICENSE                              # Project license
-├── README.md                           # This file
-├── .env                                # Environment variables (NOT in git)
-├── .env.template                       # Environment template (safe to commit)
-├── .gitignore                          # Git ignore rules
-├── docker-compose.yaml                 # Production Docker configuration
-├── docker-compose.override.yml         # Development Docker overrides
-├── requirements.txt                    # Python dependencies (legacy)
-├── pyproject.toml                      # Modern Python project configuration
+├── LICENSE                            # Project license
+├── README.md                          # This file
+├── .env                               # Environment variables (NOT in git)
+├── .env.template                      # Environment template (safe to commit)
+├── .gitignore                         # Git ignore rules
+├── docker-compose.yaml                # Production Docker configuration
+├── docker-compose.override.yml        # Development Docker overrides
+├── requirements.txt                   # Python dependencies (legacy)
+├── pyproject.toml                     # Modern Python project configuration
 ├── uv.lock                            # Locked dependency versions
 │
 ├── src/                               # Source code
@@ -369,7 +508,7 @@ The system includes an automated daily pipeline that:
 
 ```
 
-## 🤝 Contributing
+## :handshake: Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -377,11 +516,11 @@ The system includes an automated daily pipeline that:
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
+## :page_facing_up: License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## :pray: Acknowledgments
 
 - [MovieLens](https://grouplens.org/datasets/movielens/) for the dataset
 - [TMDB](https://www.themoviedb.org/) for movie metadata

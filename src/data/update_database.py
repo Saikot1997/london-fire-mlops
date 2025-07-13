@@ -21,7 +21,7 @@ def create_tables(conn):
         print("Creating tables if they do not exist ...")
         cur.execute("""
                 CREATE TABLE IF NOT EXISTS movies (
-                movieId INTEGER PRIMARY KEY,
+                movieId SERIAL PRIMARY KEY,
                 title TEXT NOT NULL,
                 year INTEGER
             );
@@ -35,8 +35,8 @@ def create_tables(conn):
                 movieId INTEGER NOT NULL,
                 genreId INTEGER NOT NULL,
                 PRIMARY KEY (movieId, genreId),
-                FOREIGN KEY (movieId) REFERENCES movies(movieId) ON DELETE CASCADE,
-                FOREIGN KEY (genreId) REFERENCES genres(genreId) ON DELETE CASCADE
+                FOREIGN KEY (movieId) REFERENCES movies(movieId),
+                FOREIGN KEY (genreId) REFERENCES genres(genreId)
             );
             
             CREATE TABLE IF NOT EXISTS users (
@@ -48,9 +48,10 @@ def create_tables(conn):
             CREATE TABLE IF NOT EXISTS ratings (
                 userId INTEGER NOT NULL,
                 movieId INTEGER NOT NULL,
-                rating DOUBLE PRECISION NOT NULL,
+                rating REAL NOT NULL,
                 timestamp BIGINT,
                 PRIMARY KEY (userId, movieId),
+                FOREIGN KEY (userId) REFERENCES users(userId),
                 FOREIGN KEY (movieId) REFERENCES movies(movieId)
             );
 
@@ -219,14 +220,14 @@ def update_database(conn, data_path=DATA_PATH):
     
     print(f"Populating DB with data from {ratings_csv}")
     for chunk in pd.read_csv(ratings_csv, chunksize=CHUNKSIZE):
-        process_ratings_chunk(conn, chunk)
         process_users_chunk(conn, chunk)
+        process_ratings_chunk(conn, chunk)
     print("Done loading ratings.")
     
     print(f"Populating DB with data from {tags_csv}")
     for chunk in pd.read_csv(tags_csv, chunksize=CHUNKSIZE):
-        process_tags_chunk(conn, chunk)
         process_users_chunk(conn, chunk)
+        process_tags_chunk(conn, chunk)
     print("Done loading tags.")
     
     print(f"Populating DB with data from {links_csv}")
