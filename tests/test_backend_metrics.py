@@ -96,7 +96,97 @@ def test_model_metrics():
             print(line)
     
     print("="*50)
-    print("\n✅ All model quality metrics are properly configured!")
+    
+    # Assertions to verify all expected metrics are present and correctly formatted
+    print("\n🔍 Validating metrics with assertions...")
+    
+    # Test 1: Verify HELP and TYPE lines for each metric
+    expected_help_lines = [
+        "# HELP model_precision_at_10 Model Precision@10 metric for recommendation quality",
+        "# HELP model_map_at_10 Model Mean Average Precision@10 metric for recommendation quality", 
+        "# HELP model_training_total Total number of model training operations completed",
+        "# HELP model_evaluation_duration_seconds Time spent evaluating model performance metrics",
+        "# HELP model_performance_drift Model performance drift detection metric tracking changes over time"
+    ]
+    
+    expected_type_lines = [
+        "# TYPE model_precision_at_10 gauge",
+        "# TYPE model_map_at_10 gauge",
+        "# TYPE model_training_total counter", 
+        "# TYPE model_evaluation_duration_seconds histogram",
+        "# TYPE model_performance_drift gauge"
+    ]
+    
+    for help_line in expected_help_lines:
+        assert help_line in metrics_output, f"Missing HELP line: {help_line}"
+        print(f"✅ Found HELP: {help_line.split()[2]}")
+    
+    for type_line in expected_type_lines:
+        assert type_line in metrics_output, f"Missing TYPE line: {type_line}"
+        print(f"✅ Found TYPE: {type_line.split()[2]} -> {type_line.split()[3]}")
+    
+    # Test 2: Verify metric values for each model type
+    model_types = ["svd", "tfidf", "hybrid"]
+    
+    for model_type in model_types:
+        # Check precision metrics
+        precision_pattern = f'model_precision_at_10{{model_type="{model_type}"}}'
+        assert precision_pattern in metrics_output, f"Missing precision metric for {model_type}"
+        print(f"✅ Found precision metric for {model_type}")
+        
+        # Check MAP metrics
+        map_pattern = f'model_map_at_10{{model_type="{model_type}"}}'
+        assert map_pattern in metrics_output, f"Missing MAP metric for {model_type}"
+        print(f"✅ Found MAP metric for {model_type}")
+        
+        # Check training counters (success and failed)
+        training_success_pattern = f'model_training_total{{model_type="{model_type}",status="success"}}'
+        training_failed_pattern = f'model_training_total{{model_type="{model_type}",status="failed"}}'
+        assert training_success_pattern in metrics_output, f"Missing training success counter for {model_type}"
+        assert training_failed_pattern in metrics_output, f"Missing training failed counter for {model_type}"
+        print(f"✅ Found training counters for {model_type}")
+        
+        # Check evaluation duration histogram buckets
+        histogram_pattern = f'model_evaluation_duration_seconds_bucket{{le="1.0",model_type="{model_type}"}}'
+        assert histogram_pattern in metrics_output, f"Missing evaluation histogram for {model_type}"
+        print(f"✅ Found evaluation histogram for {model_type}")
+    
+    # Test 3: Verify drift detection metrics for all combinations
+    drift_periods = ["daily", "weekly"]
+    metric_types_drift = ["precision_at_10", "map_at_10"]
+    
+    for model_type in model_types:
+        for drift_period in drift_periods:
+            for metric_type_drift in metric_types_drift:
+                drift_pattern = f'model_performance_drift{{drift_period="{drift_period}",metric_type="{metric_type_drift}",model_type="{model_type}"}}'
+                assert drift_pattern in metrics_output, f"Missing drift metric for {model_type}/{drift_period}/{metric_type_drift}"
+        print(f"✅ Found all drift metrics for {model_type}")
+    
+    # Test 4: Verify metric values are reasonable
+    import re
+    
+    # Extract precision values and verify they're in reasonable range (0.1-0.2)
+    precision_values = re.findall(r'model_precision_at_10\{[^}]+\} ([\d.]+)', metrics_output)
+    for value in precision_values:
+        float_val = float(value)
+        assert 0.1 <= float_val <= 0.2, f"Precision value {float_val} outside expected range [0.1, 0.2]"
+    print(f"✅ All precision values are in reasonable range: {precision_values}")
+    
+    # Extract MAP values and verify they're in reasonable range (0.1-0.15)
+    map_values = re.findall(r'model_map_at_10\{[^}]+\} ([\d.]+)', metrics_output)
+    for value in map_values:
+        float_val = float(value)
+        assert 0.1 <= float_val <= 0.15, f"MAP value {float_val} outside expected range [0.1, 0.15]"
+    print(f"✅ All MAP values are in reasonable range: {map_values}")
+    
+    # Test 5: Verify counter values are non-negative
+    counter_values = re.findall(r'model_training_total\{[^}]+\} ([\d.]+)', metrics_output)
+    for value in counter_values:
+        float_val = float(value)
+        assert float_val >= 0, f"Counter value {float_val} should be non-negative"
+    print(f"✅ All counter values are non-negative: {set(counter_values)}")
+    
+    print("\n✅ All assertions passed! Metrics are properly configured and formatted.")
     print("📍 These metrics will be available at: http://localhost:8000/metrics")
     print("\n🎯 Metric Summary:")
     print("   • model_precision_at_10 (gauge) - Recommendation quality Precision@10")
