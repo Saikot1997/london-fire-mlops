@@ -6,7 +6,8 @@ source "$PROJECT_DIR/.env"
 
 set -e
 
-docker-compose up -d
+docker-compose up -d db
+docker-compose up -d pgadmin
 docker ps
 
 # Wait until pg_isready returns success inside the container
