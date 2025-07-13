@@ -8,43 +8,51 @@ import sys
 import os
 sys.path.append('src/api')
 
-from prometheus_client import Counter, Histogram, Gauge, generate_latest
+from prometheus_client import Counter, Histogram, Gauge, generate_latest, CollectorRegistry
 
 
 def test_model_metrics():
     """Test all model quality metrics."""
     print("🧪 Testing Model Quality Metrics Configuration\n")
     
-    # Define metrics exactly as in backend_api.py
+    # Create a custom registry to avoid conflicts with global metrics
+    registry = CollectorRegistry()
+    
+    # Define metrics exactly as in backend_api.py but with custom registry
     model_precision_at_10 = Gauge(
         'model_precision_at_10',
         'Model Precision@10 metric for recommendation quality',
-        ['model_type']
+        ['model_type'],
+        registry=registry
     )
 
     model_map_at_10 = Gauge(
         'model_map_at_10',
         'Model Mean Average Precision@10 metric for recommendation quality',
-        ['model_type']
+        ['model_type'],
+        registry=registry
     )
 
     model_training_total = Counter(
         'model_training_total',
         'Total number of model training operations completed',
-        ['model_type', 'status']
+        ['model_type', 'status'],
+        registry=registry
     )
 
     model_evaluation_duration_seconds = Histogram(
         'model_evaluation_duration_seconds',
         'Time spent evaluating model performance metrics',
         ['model_type'],
-        buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0]
+        buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0],
+        registry=registry
     )
 
     model_performance_drift = Gauge(
         'model_performance_drift',
         'Model performance drift detection metric tracking changes over time',
-        ['model_type', 'drift_period', 'metric_type']
+        ['model_type', 'drift_period', 'metric_type'],
+        registry=registry
     )
     
     # Initialize metrics for all model types
@@ -74,8 +82,8 @@ def test_model_metrics():
         
     print("✅ Metrics initialized\n")
     
-    # Generate metrics output
-    metrics_output = generate_latest().decode('utf-8')
+    # Generate metrics output using the custom registry
+    metrics_output = generate_latest(registry).decode('utf-8')
     
     # Extract and display our metrics
     lines = metrics_output.split('\n')
