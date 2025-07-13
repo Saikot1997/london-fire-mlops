@@ -600,6 +600,10 @@ instrumentator.instrument(app)
 # This MUST happen BEFORE the app starts its event loop and processes startup events.
 instrumentator.expose(app)
 
+# This makes sure that the /metrics endpoint appears in the Utility section of the docs
+@app.get("/metrics", tags=["Utility"])
+async def metrics():
+    return await instrumentator._metrics()
 
 # --- Application Startup Events ---
 @app.on_event("startup")
