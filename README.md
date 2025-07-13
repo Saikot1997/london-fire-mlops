@@ -461,10 +461,6 @@ The system includes an automated daily pipeline that:
 │       └── recommend_*.py             # Model inference scripts
 │
 ├── data/                              # Data storage (ignored by git)
-│   ├── db/                            # Database files
-│   │   └── movielens.sql              # Database schema
-│   └── raw/                           # Raw datasets
-│       └── ml-latest-small/           # MovieLens dataset
 │
 ├── monitoring/                        # Monitoring configuration
 │   ├── prometheus/                    # Prometheus config
@@ -477,7 +473,6 @@ The system includes an automated daily pipeline that:
 │
 ├── scripts/                           # Utility scripts
 │   ├── fire_requests.py               # Load testing script
-│   ├── get_movielens_data.sh          # Data download script
 │   ├── dump_db.sh                     # Database backup script
 │   └── run_*.sh                       # Service startup scripts
 │
@@ -488,19 +483,10 @@ The system includes an automated daily pipeline that:
 │   └── test_*.py                      # Other test modules
 │
 ├── notebooks/                         # Jupyter notebooks (ignored by git)
-│   ├── playground.ipynb               # Experimentation notebook
-│   └── *.ipynb                        # Data analysis notebooks
 │
 ├── logs/                              # Application logs (ignored by git)
-│   ├── .gitkeep                       # Keeps empty directory in git
-│   ├── backend.log                    # Backend API logs
-│   ├── frontend.log                   # Frontend logs
-│   ├── mlflow.log                     # MLflow server logs
-│   └── cron.log                       # Scheduled job logs
 │
 ├── models/                            # Trained model artifacts (ignored by git)
-│   ├── svd_model_bundle.pkl           # SVD model bundle
-│   ├── tfidf_model_bundle.pkl         # TF-IDF model bundle
 │
 └── mlruns/                            # MLflow experiment tracking (ignored by git)
     ├── experiments/                   # Experiment metadata
