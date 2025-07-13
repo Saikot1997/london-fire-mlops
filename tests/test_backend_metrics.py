@@ -87,7 +87,7 @@ def test_model_metrics():
     
     # Extract and display our metrics
     lines = metrics_output.split('\n')
-    target_metrics = ['model_precision_at_10', 'model_map_at_10', 'model_training_total', 'model_evaluation_duration', 'model_performance_drift']
+    target_metrics = ['model_precision_at_10', 'model_map_at_10', 'model_training_total', 'model_evaluation_duration_seconds', 'model_performance_drift']
     
     print("📈 Generated Metrics Output:\n" + "="*50)
     
