@@ -4,11 +4,25 @@
 
 # Popcorn Prophet: A MovieLens Recommendation System
 
-![Docker](https://img.shields.io/badge/docker-ready-blue)
-![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
-![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)
+<!-- Core Project Status -->
 ![CI](https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco/actions/workflows/ci.yaml/badge.svg)
 ![Release](https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco/actions/workflows/release.yaml/badge.svg)
+![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
+
+<!-- Technology Stack -->
+![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=flat&logo=fastapi)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=flat&logo=streamlit&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=flat&logo=postgresql&logoColor=white)
+![MLflow](https://img.shields.io/badge/MLflow-0194E2?style=flat&logo=mlflow&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
+
+<!-- Deployment -->
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)
+![Docker Compose](https://img.shields.io/badge/Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white)
+![Docker Pulls (Frontend)](https://img.shields.io/docker/pulls/anatoliulmer/frontend?label=docker%20pulls%20(frontend))
+![Docker Pulls (Backend)](https://img.shields.io/docker/pulls/anatoliulmer/backend?label=docker%20pulls%20(backend))
 
 A complete movie recommendation system built with FastAPI, Streamlit, and PostgreSQL, featuring multiple recommendation algorithms (SVD, TF-IDF, Hybrid) with MLflow experiment tracking and Prometheus monitoring.
 
@@ -34,7 +48,7 @@ This project implements a production-ready movie recommendation system with:
 - [:wrench: Configuration](#wrench-configuration)
 - [:bar_chart: API Endpoints](#bar_chart-api-endpoints)
 - [:microscope: Machine Learning Pipeline](#microscope-machine-learning-pipeline)
-- [:chart_with_upward_trend: Monitoring](#chart_with_upward_trend-monitoring)
+- [:chart_with_upwards_trend: Monitoring](#chart_with_upwards_trend-monitoring)
 - [:test_tube: Testing](#test_tube-testing)
 - [:repeat: Data Pipeline](#repeat-data-pipeline)
 - [:memo: Project Structure](#memo-project-structure)
@@ -368,7 +382,7 @@ python src/jobs/daily_pipeline.py
 - **TF-IDF**: Good for new users based on movie genres
 - **Hybrid**: Combines both approaches for balanced recommendations
 
-## :chart_with_upward_trend: Monitoring
+## :chart_with_upwards_trend: Monitoring
 
 ### Prometheus Metrics
 - `movie_recommendation_requests_total` - Total recommendation requests
