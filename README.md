@@ -11,7 +11,7 @@
 
 A complete movie recommendation system built with FastAPI, Streamlit, and PostgreSQL, featuring multiple recommendation algorithms (SVD, TF-IDF, Hybrid) with MLflow experiment tracking and Prometheus monitoring.
 
-## 🎯 Overview
+## :dart: Overview
 
 This project implements a production-ready movie recommendation system with:
 - **Multiple recommendation algorithms**: SVD (Collaborative Filtering), TF-IDF (Content-Based), and a Hybrid approach
@@ -24,7 +24,7 @@ This project implements a production-ready movie recommendation system with:
 
 ## 📋 Table of Contents
 
-- [🎯 Overview](#🎯-overview)
+- [🎯 Overview](#dart-overview)
 - [⚡ Quick Start Summary](#⚡-quick-start-summary)
 - [🏗️ Architecture](#🏗️-architecture)
 - [🗄️ Database Schema](#🗄️-database-schema)
