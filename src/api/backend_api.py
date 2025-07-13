@@ -599,26 +599,3 @@ instrumentator.instrument(app)
 # Expose metrics at /metrics endpoint (registers the /metrics route itself)
 # This MUST happen BEFORE the app starts its event loop and processes startup events.
 instrumentator.expose(app)
-
-
-# --- Application Startup Events ---
-@app.on_event("startup")
-async def startup_event():
-    """Initialize application on startup."""
-    print("🚀 Movie Recommender API starting up...")
-    
-    # Initialize model quality metrics to ensure they appear in /metrics endpoint
-    print("📊 Initializing model quality metrics...")
-    initialize_model_metrics()
-    
-    # Set some example metrics with realistic values
-    model_precision_at_10.labels(model_type="svd").set(0.15)
-    model_precision_at_10.labels(model_type="tfidf").set(0.18)
-    model_precision_at_10.labels(model_type="hybrid").set(0.20)
-    
-    model_map_at_10.labels(model_type="svd").set(0.12)
-    model_map_at_10.labels(model_type="tfidf").set(0.14)
-    model_map_at_10.labels(model_type="hybrid").set(0.16)
-    
-    print("✅ Model quality metrics initialized and available at /metrics")
-    print("🎯 Ready to serve requests!")
