@@ -7,7 +7,8 @@
 ![Docker](https://img.shields.io/badge/docker-ready-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)
-![Build](https://img.shields.io/github/actions/workflow/status/DataScientest-Studio/may25_bmlops_int_movie_reco/ci.yaml?label=build)
+![CI](https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco/actions/workflows/ci.yaml/badge.svg)
+![Release](https://github.com/DataScientest-Studio/may25_bmlops_int_movie_reco/actions/workflows/release.yaml/badge.svg)
 
 A complete movie recommendation system built with FastAPI, Streamlit, and PostgreSQL, featuring multiple recommendation algorithms (SVD, TF-IDF, Hybrid) with MLflow experiment tracking and Prometheus monitoring.
 
@@ -22,24 +23,26 @@ This project implements a production-ready movie recommendation system with:
 - **Performance monitoring**: Prometheus + Grafana dashboards
 - **Containerized deployment**: Docker Compose orchestration
 
-## 📋 Table of Contents
+## :clipboard: Table of Contents
 
-- [🎯 Overview](#dart-overview)
-- [⚡ Quick Start Summary](#⚡-quick-start-summary)
-- [🏗️ Architecture](#🏗️-architecture)
-- [🗄️ Database Schema](#🗄️-database-schema)
-- [🚀 Features](#🚀-features)
-- [📦 Installation](#📦-installation)
-- [🔧 Configuration](#🔧-configuration)
-- [📊 API Endpoints](#📊-api-endpoints)
-- [🔬 Machine Learning Pipeline](#🔬-machine-learning-pipeline)
-- [📈 Monitoring](#📈-monitoring)
-- [🧪 Testing](#🧪-testing)
-- [🔄 Data Pipeline](#🔄-data-pipeline)
-- [📝 Project Structure](#📝-project-structure)
-- [🤝 Contributing](#🤝-contributing)
+- [:dart: Overview](#dart-overview)
+- [:zap: Quick Start Summary](#zap-quick-start-summary)
+- [:building_construction: Architecture](#building_construction-architecture)
+- [:file_cabinet: Database Schema](#file_cabinet-database-schema)
+- [:rocket: Features](#rocket-features)
+- [:package: Installation](#package-installation)
+- [:wrench: Configuration](#wrench-configuration)
+- [:bar_chart: API Endpoints](#bar_chart-api-endpoints)
+- [:microscope: Machine Learning Pipeline](#microscope-machine-learning-pipeline)
+- [:chart_with_upward_trend: Monitoring](#chart_with_upward_trend-monitoring)
+- [:test_tube: Testing](#test_tube-testing)
+- [:repeat: Data Pipeline](#repeat-data-pipeline)
+- [:memo: Project Structure](#memo-project-structure)
+- [:handshake: Contributing](#handshake-contributing)
+- [:page_facing_up: License](#page_facing_up-license)
+- [:pray: Acknowledgments](#pray-acknowledgments)
 
-## ⚡ Quick Start Summary
+## :zap: Quick Start Summary
 
 ```bash
 # 1. Clone and setup
@@ -57,11 +60,11 @@ docker-compose up -d
 open http://localhost:8501
 ```
 
-## 🏗️ Architecture
+## :building_construction: Architecture
 
 ![Architecture Graph](docs/images/pipelines_v1.5.svg)
 
-## 🗄️ Database Schema
+## :file_cabinet: Database Schema
 
 ![Entity Relationship Diagram](docs/images/database-erd.svg)
 
@@ -122,7 +125,7 @@ The **PostgreSQL** database follows a normalized schema designed for efficient m
 - **Foreign Key Constraints**: Ensure referential integrity across tables
 - **External Integration**: Links table enables integration with IMDb and TMDB APIs
 
-## 🚀 Features
+## :rocket: Features
 
 ### Core Features
 - **User Management**: Registration, login, and JWT authentication
@@ -142,7 +145,7 @@ The **PostgreSQL** database follows a normalized schema designed for efficient m
 - **Grafana**: Visual dashboards for system health and usage patterns
 - **Custom Metrics**: Recommendation latency, success rates, and user engagement
 
-## 📦 Installation
+## :package: Installation
 
 ### Prerequisites
 - Docker & Docker Compose
@@ -150,7 +153,7 @@ The **PostgreSQL** database follows a normalized schema designed for efficient m
 - Git
 
 
-### 🚀 Quick Start with Docker
+### :rocket: Quick Start with Docker
 
 1. **Clone the repository:**
 ```bash
@@ -251,7 +254,7 @@ mlflow server --host 0.0.0.0 --port 8085
    - API: http://localhost:8000/docs
    - MLflow: http://localhost:8085
 
-## 🔧 Configuration
+## :wrench: Configuration
 
 ### Environment Variables
 
@@ -318,7 +321,7 @@ The application uses two Docker networks:
 - **front-tier**: User-facing services (frontend, grafana)
 - **back-tier**: Internal services (database, mlflow, monitoring)
 
-## 📊 API Endpoints
+## :bar_chart: API Endpoints
 
 ### Authentication
 - `POST /auth/register` - Register new user
@@ -344,7 +347,7 @@ The application uses two Docker networks:
 - `POST /tfidf/train` - Train TF-IDF model
 - `POST /hybrid/train` - Train hybrid model
 
-## 🔬 Machine Learning Pipeline
+## :microscope: Machine Learning Pipeline
 
 ### Model Training
 The system includes automated hyperparameter tuning with MLflow tracking:
@@ -365,7 +368,7 @@ python src/jobs/daily_pipeline.py
 - **TF-IDF**: Good for new users based on movie genres
 - **Hybrid**: Combines both approaches for balanced recommendations
 
-## 📈 Monitoring
+## :chart_with_upward_trend: Monitoring
 
 ### Prometheus Metrics
 - `movie_recommendation_requests_total` - Total recommendation requests
@@ -379,7 +382,7 @@ python src/jobs/daily_pipeline.py
 - Model training metrics
 - System resource utilization
 
-## 🧪 Testing
+## :test_tube: Testing
 
 ### Load Testing
 Use the included load testing script:
@@ -393,7 +396,7 @@ python scripts/fire_requests.py --rate 10 --duration 60
 pytest tests/
 ```
 
-## 🔄 Data Pipeline
+## :repeat: Data Pipeline
 
 ### Daily Pipeline
 The system includes an automated daily pipeline that:
@@ -405,7 +408,7 @@ The system includes an automated daily pipeline that:
 - **MovieLens Dataset**: User ratings and movie metadata
 - **TMDB API**: Movie posters and additional metadata
 
-## 📝 Project Structure
+## :memo: Project Structure
 
 ```
 ├── LICENSE                            # Project license
@@ -491,7 +494,7 @@ The system includes an automated daily pipeline that:
 
 ```
 
-## 🤝 Contributing
+## :handshake: Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -499,11 +502,11 @@ The system includes an automated daily pipeline that:
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
+## :page_facing_up: License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## :pray: Acknowledgments
 
 - [MovieLens](https://grouplens.org/datasets/movielens/) for the dataset
 - [TMDB](https://www.themoviedb.org/) for movie metadata
