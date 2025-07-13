@@ -1,22 +1,309 @@
 groups:
-- name: example
+- name: service_availability
   rules:
 
-  # Alert for any instance that is unreachable for >2 minutes.
+  # General service down alert for any instance that is unreachable for >2 minutes
   - alert: service_down
     expr: up == 0
     for: 2m
     labels:
-      severity: page
+      severity: critical
     annotations:
-      summary: "Instance {{ $labels.instance }} down"
+      summary: "Service {{ $labels.instance }} is down"
       description: "{{ $labels.instance }} of job {{ $labels.job }} has been down for more than 2 minutes."
 
-  - alert: high_load
-    expr: node_load1 > 0.5
+  # Database (PostgreSQL) specific alerts
+  - alert: postgres_down
+    expr: up{job="postgres"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "PostgreSQL database is down"
+      description: "PostgreSQL database instance {{ $labels.instance }} has been down for more than 1 minute."
+
+  # Backend API service alerts
+  - alert: backend_api_down
+    expr: up{job="movie-recommender-api"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Movie Recommender API is down"
+      description: "Backend API service {{ $labels.instance }} has been down for more than 1 minute."
+
+  # Frontend service alerts
+  - alert: frontend_down
+    expr: up{job="frontend"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Frontend service is down"
+      description: "Frontend service {{ $labels.instance }} has been down for more than 1 minute."
+
+  # MLflow service alerts
+  - alert: mlflow_down
+    expr: up{job="mlflow"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "MLflow tracking server is down"
+      description: "MLflow tracking server {{ $labels.instance }} has been down for more than 1 minute."
+
+  # Prometheus monitoring stack alerts
+  - alert: prometheus_down
+    expr: up{job="prometheus"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Prometheus is down"
+      description: "Prometheus monitoring service {{ $labels.instance }} has been down for more than 1 minute."
+
+  - alert: grafana_down
+    expr: up{job="grafana"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Grafana is down"
+      description: "Grafana dashboard service {{ $labels.instance }} has been down for more than 1 minute."
+
+  - alert: alertmanager_down
+    expr: up{job="alertmanager"} == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Alertmanager is down"
+      description: "Alertmanager service {{ $labels.instance }} has been down for more than 1 minute."
+
+  # Node exporter and cAdvisor alerts
+  - alert: node_exporter_down
+    expr: up{job="node-exporter"} == 0
     for: 2m
     labels:
-      severity: page
+      severity: warning
     annotations:
-      summary: "Instance {{ $labels.instance }} under high load"
-      description: "{{ $labels.instance }} of job {{ $labels.job }} is under high load."
+      summary: "Node Exporter is down"
+      description: "Node Exporter {{ $labels.instance }} has been down for more than 2 minutes."
+
+  - alert: cadvisor_down
+    expr: up{job="cadvisor"} == 0
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "cAdvisor is down"
+      description: "cAdvisor {{ $labels.instance }} has been down for more than 2 minutes."
+
+- name: system_performance
+  rules:
+
+  # High system load alert
+  - alert: high_load
+    expr: node_load1 > 0.8
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High system load on {{ $labels.instance }}"
+      description: "{{ $labels.instance }} has high system load {{ $value }} for more than 2 minutes."
+
+  # Critical system load alert
+  - alert: critical_load
+    expr: node_load1 > 2.0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Critical system load on {{ $labels.instance }}"
+      description: "{{ $labels.instance }} has critical system load {{ $value }} for more than 1 minute."
+
+  # High memory usage alert
+  - alert: high_memory_usage
+    expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage on {{ $labels.instance }}"
+      description: "{{ $labels.instance }} has high memory usage {{ $value | humanizePercentage }} for more than 5 minutes."
+
+  # Critical memory usage alert
+  - alert: critical_memory_usage
+    expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes > 0.95
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Critical memory usage on {{ $labels.instance }}"
+      description: "{{ $labels.instance }} has critical memory usage {{ $value | humanizePercentage }} for more than 2 minutes."
+
+  # High CPU usage alert
+  - alert: high_cpu_usage
+    expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU usage on {{ $labels.instance }}"
+      description: "{{ $labels.instance }} has high CPU usage {{ $value | humanizePercentage }} for more than 5 minutes."
+
+  # Low disk space alert
+  - alert: low_disk_space
+    expr: (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"}) < 0.2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Low disk space on {{ $labels.instance }}"
+      description: "{{ $labels.instance }} has low disk space {{ $value | humanizePercentage }} available on {{ $labels.mountpoint }}."
+
+  # Critical disk space alert
+  - alert: critical_disk_space
+    expr: (node_filesystem_avail_bytes{fstype!="tmpfs"} / node_filesystem_size_bytes{fstype!="tmpfs"}) < 0.1
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Critical disk space on {{ $labels.instance }}"
+      description: "{{ $labels.instance }} has critical disk space {{ $value | humanizePercentage }} available on {{ $labels.mountpoint }}."
+
+- name: application_performance
+  rules:
+
+  # High API response time (if metrics are available)
+  - alert: high_api_response_time
+    expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="movie-recommender-api"}[5m])) > 2
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High API response time"
+      description: "Movie Recommender API 95th percentile response time is {{ $value }}s for more than 5 minutes."
+
+  # Critical API response time
+  - alert: critical_api_response_time
+    expr: histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job="movie-recommender-api"}[5m])) > 5
+    for: 2m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Critical API response time"
+      description: "Movie Recommender API 95th percentile response time is {{ $value }}s for more than 2 minutes. Immediate attention required."
+
+  # High error rate (if metrics are available)
+  - alert: high_error_rate
+    expr: rate(http_requests_total{job="movie-recommender-api",status=~"5.."}[5m]) / rate(http_requests_total{job="movie-recommender-api"}[5m]) > 0.1
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High error rate in API"
+      description: "Movie Recommender API error rate is {{ $value | humanizePercentage }} for more than 5 minutes."
+
+  # Database connection issues (if metrics are available)
+  - alert: database_connection_issues
+    expr: pg_up == 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Database connection issues"
+      description: "Cannot connect to PostgreSQL database for more than 1 minute."
+
+- name: docker_container_alerts
+  rules:
+
+  # Container down alerts
+  - alert: container_down
+    expr: absent(container_last_seen{name!=""}) or (time() - container_last_seen{name!=""} > 60)
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Container {{ $labels.name }} is down"
+      description: "Container {{ $labels.name }} has been down for more than 1 minute."
+
+  # High container CPU usage
+  - alert: container_high_cpu
+    expr: rate(container_cpu_usage_seconds_total{name!=""}[5m]) > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High CPU usage in container {{ $labels.name }}"
+      description: "Container {{ $labels.name }} has high CPU usage {{ $value | humanizePercentage }} for more than 5 minutes."
+
+  # High container memory usage
+  - alert: container_high_memory
+    expr: container_memory_usage_bytes{name!=""} / container_spec_memory_limit_bytes{name!=""} > 0.8
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "High memory usage in container {{ $labels.name }}"
+      description: "Container {{ $labels.name }} has high memory usage {{ $value | humanizePercentage }} for more than 5 minutes."
+
+  # Model training taking too long
+  - alert: slow_model_training
+    expr: histogram_quantile(0.95, rate(model_training_duration_seconds_bucket[5m])) > 300
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Model training is taking too long"
+      description: "Model training 95th percentile duration is {{ $value }}s (over 5 minutes) for model {{ $labels.model_type }}."
+
+  # Model training failures
+  - alert: model_training_failures
+    expr: rate(model_training_total{status="failed"}[5m]) > 0
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Model training failures detected"
+      description: "Model {{ $labels.model_type }} training has failed. Check application logs for details."
+
+  # Model performance degradation (Precision@10 drop) - now available!
+  - alert: model_performance_degradation
+    expr: model_precision_at_10 < 0.15
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Model recommendation precision has degraded"
+      description: "Model {{ $labels.model_type }} Precision@10 has dropped to {{ $value | humanizePercentage }} which is below acceptable threshold of 15%."
+
+  # Critical model performance degradation - now available!
+  - alert: critical_model_performance
+    expr: model_precision_at_10 < 0.10
+    for: 1m
+    labels:
+      severity: critical
+    annotations:
+      summary: "Critical model performance degradation"
+      description: "Model {{ $labels.model_type }} Precision@10 has critically dropped to {{ $value | humanizePercentage }}. Model retraining may be required."
+
+  # Model accuracy drift detection - now available!
+  - alert: model_accuracy_drift
+    expr: abs(model_precision_at_10 - model_precision_at_10 offset 7d) > 0.05
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Model accuracy drift detected"
+      description: "Model {{ $labels.model_type }} Precision@10 has drifted {{ $value | humanizePercentage }} compared to 7 days ago, indicating potential model drift."
+
+  # Low MAP@10 performance
+  - alert: low_map_performance
+    expr: model_map_at_10 < 0.12
+    for: 5m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Model MAP@10 performance is low"
+      description: "Model {{ $labels.model_type }} Mean Average Precision@10 is {{ $value | humanizePercentage }}, below acceptable threshold of 12%."

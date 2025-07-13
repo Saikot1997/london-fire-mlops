@@ -217,6 +217,18 @@ services:
     deploy:
       mode: global
 
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:latest
+    environment:
+      DATA_SOURCE_NAME: "postgresql://${DB_USER:-admin}:${DB_PASSWORD:-pg_admin}@db:5432/${DB_NAME:-movielens}?sslmode=disable"
+    ports:
+      - "9187:9187"
+    depends_on:
+      - db
+    networks:
+      - back-tier
+    restart: always
+
   alertmanager:
     image: prom/alertmanager
     ports:

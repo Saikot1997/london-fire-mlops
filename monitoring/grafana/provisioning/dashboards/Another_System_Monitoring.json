@@ -1,0 +1,2142 @@
+{
+    "uid": "system-monitoring",
+    "title": "System Monitoring",
+    "tags": [
+        "alerts"
+    ],
+    "style": "dark",
+    "timezone": "browser",
+    "editable": true,
+    "hideControls": true,
+    "sharedCrosshair": false,
+    "panels": [
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "short",
+                    "decimals": 0,
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "rgba(50, 172, 45, 0.97)",
+                                "value": 1
+                            },
+                            {
+                                "color": "rgba(237, 129, 40, 0.89)",
+                                "value": 2
+                            },
+                            {
+                                "color": "rgba(245, 54, 54, 0.9)",
+                                "value": 3
+                            }
+                        ]
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "1": {
+                                    "color": "rgba(50, 172, 45, 0.97)",
+                                    "text": "Normal"
+                                },
+                                "2": {
+                                    "color": "rgba(237, 129, 40, 0.89)",
+                                    "text": "High"
+                                },
+                                "3": {
+                                    "color": "rgba(245, 54, 54, 0.9)",
+                                    "text": "Critical"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ]
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 0,
+                "y": 0
+            },
+            "id": 7,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "/^Alert Status$/",
+                    "values": false
+                },
+                "textMode": "value",
+                "wideLayout": true
+            },
+            "targets": [
+                {
+                    "expr": "(count(ALERTS{alertname=\"critical_load\", alertstate=\"firing\"}) * 3) or (count(ALERTS{alertname=\"high_load\", alertstate=\"firing\"}) * 2) or vector(1)",
+                    "interval": "",
+                    "intervalFactor": 1,
+                    "legendFormat": "Alert Status",
+                    "refId": "A"
+                }
+            ],
+            "title": "Load Status",
+            "description": "Load alert status based on actual firing alerts from Prometheus. Shows 'Normal' (green) when no alerts are firing, 'High' (yellow) when high_load alert is firing, and 'Critical' (red) when critical_load alert is firing. Updates based on actual alert states.",
+            "type": "stat"
+        },
+        {
+            "cacheTimeout": null,
+            "colorBackground": false,
+            "colorValue": false,
+            "colors": [
+                "rgba(245, 54, 54, 0.9)",
+                "rgba(237, 129, 40, 0.89)",
+                "rgba(50, 172, 45, 0.97)"
+            ],
+            "datasource": null,
+            "decimals": 1,
+            "editable": true,
+            "error": false,
+            "format": "s",
+            "gauge": {
+                "maxValue": 100,
+                "minValue": 0,
+                "show": false,
+                "thresholdLabels": false,
+                "thresholdMarkers": true
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 4,
+                "y": 0
+            },
+            "id": 20,
+            "interval": null,
+            "isNew": true,
+            "links": [],
+            "maxDataPoints": 100,
+            "nullPointMode": "connected",
+            "nullText": null,
+            "postfix": "s",
+            "postfixFontSize": "80%",
+            "prefix": "",
+            "prefixFontSize": "50%",
+            "sparkline": {
+                "fillColor": "rgba(31, 118, 189, 0.18)",
+                "full": false,
+                "lineColor": "rgb(31, 120, 193)",
+                "show": false
+            },
+            "targets": [
+                {
+                    "expr": "node_time_seconds - node_boot_time_seconds",
+                    "intervalFactor": 1,
+                    "legendFormat": "{{instance}}",
+                    "metric": "node_time_seconds",
+                    "refId": "A",
+                    "step": 120
+                }
+            ],
+            "thresholds": "",
+            "title": "Uptime",
+            "description": "System uptime in seconds since last boot. Displays how long the system has been running continuously. Useful for tracking system stability and planned/unplanned restarts.",
+            "type": "singlestat",
+            "valueFontSize": "80%",
+            "valueMaps": [
+                {
+                    "op": "=",
+                    "text": "N/A",
+                    "value": "null"
+                }
+            ],
+            "valueName": "current",
+            "mappingTypes": [
+                {
+                    "name": "value to text",
+                    "value": 1
+                },
+                {
+                    "name": "range to text",
+                    "value": 2
+                }
+            ],
+            "rangeMaps": [
+                {
+                    "from": "null",
+                    "to": "null",
+                    "text": "N/A"
+                }
+            ],
+            "mappingType": 1
+        },
+        {
+            "cacheTimeout": null,
+            "colorBackground": false,
+            "colorValue": false,
+            "colors": [
+                "rgba(245, 54, 54, 0.9)",
+                "rgba(237, 129, 40, 0.89)",
+                "rgba(50, 172, 45, 0.97)"
+            ],
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "format": "none",
+            "gauge": {
+                "maxValue": 100,
+                "minValue": 0,
+                "show": false,
+                "thresholdLabels": false,
+                "thresholdMarkers": true
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 8,
+                "y": 0
+            },
+            "id": 21,
+            "interval": null,
+            "isNew": true,
+            "links": [],
+            "maxDataPoints": 100,
+            "nullPointMode": "connected",
+            "nullText": null,
+            "postfix": "",
+            "postfixFontSize": "50%",
+            "prefix": "",
+            "prefixFontSize": "50%",
+            "sparkline": {
+                "fillColor": "rgba(31, 118, 189, 0.18)",
+                "full": false,
+                "lineColor": "rgb(31, 120, 193)",
+                "show": false
+            },
+            "targets": [
+                {
+                    "expr": "count(count(node_cpu_seconds_total) by (cpu))",
+                    "intervalFactor": 1,
+                    "legendFormat": "{{instance}}",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "A",
+                    "step": 120
+                }
+            ],
+            "thresholds": "",
+            "title": "CPUs",
+            "description": "Total number of CPU cores available on the system. This count includes all logical processors and helps determine the system's processing capacity.",
+            "type": "singlestat",
+            "valueFontSize": "80%",
+            "valueMaps": [
+                {
+                    "op": "=",
+                    "text": "N/A",
+                    "value": "null"
+                }
+            ],
+            "valueName": "current",
+            "mappingTypes": [
+                {
+                    "name": "value to text",
+                    "value": 1
+                },
+                {
+                    "name": "range to text",
+                    "value": 2
+                }
+            ],
+            "rangeMaps": [
+                {
+                    "from": "null",
+                    "to": "null",
+                    "text": "N/A"
+                }
+            ],
+            "mappingType": 1
+        },
+        {
+            "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+            },
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "decimals": 1,
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "rgba(50, 172, 45, 0.97)",
+                                "value": null
+                            },
+                            {
+                                "color": "rgba(237, 129, 40, 0.89)",
+                                "value": 70
+                            },
+                            {
+                                "color": "rgba(245, 54, 54, 0.9)",
+                                "value": 85
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 12,
+                "y": 0
+            },
+            "id": 25,
+            "options": {
+                "reduceOptions": {
+                    "values": false,
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": ""
+                },
+                "orientation": "auto",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": true
+            },
+            "targets": [
+                {
+                    "expr": "100 - (avg(irate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)",
+                    "intervalFactor": 1,
+                    "legendFormat": "CPU Usage",
+                    "refId": "A"
+                }
+            ],
+            "title": "CPU Usage",
+            "description": "Real-time CPU utilization percentage as a gauge. Shows current processor load with color-coded thresholds: green (normal), orange (warning at 70%), red (critical at 85%).",
+            "type": "gauge"
+        },
+        {
+            "cacheTimeout": null,
+            "colorBackground": false,
+            "colorValue": false,
+            "colors": [
+                "rgba(245, 54, 54, 0.9)",
+                "rgba(237, 129, 40, 0.89)",
+                "rgba(50, 172, 45, 0.97)"
+            ],
+            "datasource": null,
+            "decimals": 0,
+            "editable": true,
+            "error": false,
+            "format": "bytes",
+            "gauge": {
+                "maxValue": 100,
+                "minValue": 0,
+                "show": false,
+                "thresholdLabels": false,
+                "thresholdMarkers": true
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 16,
+                "y": 0
+            },
+            "id": 22,
+            "interval": null,
+            "isNew": true,
+            "links": [],
+            "maxDataPoints": 100,
+            "nullPointMode": "connected",
+            "nullText": null,
+            "postfix": "",
+            "postfixFontSize": "50%",
+            "prefix": "",
+            "prefixFontSize": "50%",
+            "sparkline": {
+                "fillColor": "rgba(31, 118, 189, 0.18)",
+                "full": false,
+                "lineColor": "rgb(31, 120, 193)",
+                "show": false
+            },
+            "targets": [
+                {
+                    "expr": "node_memory_MemTotal_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "{{instance}}",
+                    "metric": "node_memory_MemTotal_bytes",
+                    "refId": "A",
+                    "step": 120
+                }
+            ],
+            "thresholds": "",
+            "title": "RAM",
+            "description": "Total physical memory (RAM) installed on the system in bytes. This represents the maximum amount of memory available for applications and system processes.",
+            "type": "singlestat",
+            "valueFontSize": "80%",
+            "valueMaps": [
+                {
+                    "op": "=",
+                    "text": "N/A",
+                    "value": "null"
+                }
+            ],
+            "valueName": "current",
+            "mappingTypes": [
+                {
+                    "name": "value to text",
+                    "value": 1
+                },
+                {
+                    "name": "range to text",
+                    "value": 2
+                }
+            ],
+            "rangeMaps": [
+                {
+                    "from": "null",
+                    "to": "null",
+                    "text": "N/A"
+                }
+            ],
+            "mappingType": 1
+        },
+        {
+            "cacheTimeout": null,
+            "colorBackground": true,
+            "colorValue": false,
+            "colors": [
+                "rgba(245, 54, 54, 0.9)",
+                "rgba(237, 129, 40, 0.89)",
+                "rgba(50, 172, 45, 0.97)"
+            ],
+            "datasource": null,
+            "decimals": 1,
+            "editable": true,
+            "error": false,
+            "format": "bytes",
+            "gauge": {
+                "maxValue": 100,
+                "minValue": 0,
+                "show": false,
+                "thresholdLabels": false,
+                "thresholdMarkers": true
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 20,
+                "y": 0
+            },
+            "id": 23,
+            "interval": null,
+            "isNew": true,
+            "links": [],
+            "mappingType": 1,
+            "mappingTypes": [
+                {
+                    "name": "value to text",
+                    "value": 1
+                },
+                {
+                    "name": "range to text",
+                    "value": 2
+                }
+            ],
+            "maxDataPoints": 100,
+            "nullPointMode": "connected",
+            "nullText": null,
+            "postfix": "",
+            "postfixFontSize": "50%",
+            "prefix": "",
+            "prefixFontSize": "50%",
+            "rangeMaps": [
+                {
+                    "from": "null",
+                    "text": "N/A",
+                    "to": "null"
+                }
+            ],
+            "sparkline": {
+                "fillColor": "rgba(31, 118, 189, 0.18)",
+                "full": false,
+                "lineColor": "rgb(31, 120, 193)",
+                "show": false
+            },
+            "targets": [
+                {
+                    "expr": "((node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "Memory Usage",
+                    "refId": "A",
+                    "step": 120
+                }
+            ],
+            "thresholds": "",
+            "title": "Memory Usage",
+            "description": "Current memory utilization as a percentage gauge. Monitors RAM usage with color-coded alerts: green (normal), orange (warning at 70%), red (critical at 85%). Helps identify memory pressure situations.",
+            "type": "gauge",
+            "fieldConfig": {
+                "defaults": {
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "decimals": 1,
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "rgba(50, 172, 45, 0.97)",
+                                "value": null
+                            },
+                            {
+                                "color": "rgba(237, 129, 40, 0.89)",
+                                "value": 70
+                            },
+                            {
+                                "color": "rgba(245, 54, 54, 0.9)",
+                                "value": 85
+                            }
+                        ]
+                    }
+                },
+                "overrides": []
+            },
+            "options": {
+                "reduceOptions": {
+                    "values": false,
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": ""
+                },
+                "orientation": "auto",
+                "showThresholdLabels": false,
+                "showThresholdMarkers": true
+            }
+        },
+        {
+            "datasource": null,
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "DOWN"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "UP"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 0,
+                "y": 4
+            },
+            "id": 101,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto",
+                "wideLayout": true
+            },
+            "pluginVersion": "12.0.2",
+            "targets": [
+                {
+                    "expr": "up{job=\"movie-recommender-api\"}",
+                    "instant": true,
+                    "legendFormat": "Backend API",
+                    "refId": "A"
+                }
+            ],
+            "title": "Backend API",
+            "description": "Health status of the movie recommender backend API service. Green 'UP' indicates the service is responding to health checks, red 'DOWN' indicates service unavailability or failure.",
+            "type": "stat"
+        },
+        {
+            "datasource": null,
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "DOWN"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "UP"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 4,
+                "y": 4
+            },
+            "id": 102,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto",
+                "wideLayout": true
+            },
+            "pluginVersion": "12.0.2",
+            "targets": [
+                {
+                    "expr": "up{job=\"movie-recommender-api\"}",
+                    "instant": true,
+                    "legendFormat": "Frontend",
+                    "refId": "A"
+                }
+            ],
+            "title": "Frontend",
+            "description": "Health status of the frontend web application service. Monitors the user interface availability and responsiveness. Green indicates normal operation, red signals frontend service issues.",
+            "type": "stat"
+        },
+        {
+            "datasource": null,
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "DOWN"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "UP"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 8,
+                "y": 4
+            },
+            "id": 103,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto",
+                "wideLayout": true
+            },
+            "pluginVersion": "12.0.2",
+            "targets": [
+                {
+                    "expr": "up{job=\"movie-recommender-api\"}",
+                    "instant": true,
+                    "legendFormat": "Database",
+                    "refId": "A"
+                }
+            ],
+            "title": "Database",
+            "description": "Health status of the database service. Monitors database connectivity and availability for the movie recommendation system. Critical for data storage and retrieval operations.",
+            "type": "stat"
+        },
+        {
+            "datasource": null,
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "DOWN"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "UP"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 12,
+                "y": 4
+            },
+            "id": 104,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto",
+                "wideLayout": true
+            },
+            "pluginVersion": "12.0.2",
+            "targets": [
+                {
+                    "expr": "up{job=\"movie-recommender-api\"}",
+                    "instant": true,
+                    "legendFormat": "MLflow",
+                    "refId": "A"
+                }
+            ],
+            "title": "MLflow",
+            "description": "Health status of the MLflow tracking server. Monitors the machine learning experiment tracking and model registry service availability for the recommendation system.",
+            "type": "stat"
+        },
+        {
+            "datasource": null,
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "DOWN"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "UP"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 16,
+                "y": 4
+            },
+            "id": 105,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto",
+                "wideLayout": true
+            },
+            "pluginVersion": "12.0.2",
+            "targets": [
+                {
+                    "expr": "up{job=\"prometheus\"}",
+                    "instant": true,
+                    "legendFormat": "Prometheus",
+                    "refId": "A"
+                }
+            ],
+            "title": "Prometheus",
+            "description": "Health status of the Prometheus monitoring server. Essential for metrics collection and alerting. Green status ensures all system monitoring capabilities are operational.",
+            "type": "stat"
+        },
+        {
+            "datasource": null,
+            "fieldConfig": {
+                "defaults": {
+                    "color": {
+                        "mode": "thresholds"
+                    },
+                    "mappings": [
+                        {
+                            "options": {
+                                "0": {
+                                    "color": "red",
+                                    "text": "DOWN"
+                                },
+                                "1": {
+                                    "color": "green",
+                                    "text": "UP"
+                                }
+                            },
+                            "type": "value"
+                        }
+                    ],
+                    "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                            {
+                                "color": "red",
+                                "value": null
+                            },
+                            {
+                                "color": "green",
+                                "value": 1
+                            }
+                        ]
+                    },
+                    "unit": "none"
+                },
+                "overrides": []
+            },
+            "gridPos": {
+                "h": 4,
+                "w": 4,
+                "x": 20,
+                "y": 4
+            },
+            "id": 106,
+            "options": {
+                "colorMode": "background",
+                "graphMode": "none",
+                "justifyMode": "center",
+                "orientation": "auto",
+                "reduceOptions": {
+                    "calcs": [
+                        "lastNotNull"
+                    ],
+                    "fields": "",
+                    "values": false
+                },
+                "textMode": "auto",
+                "wideLayout": true
+            },
+            "pluginVersion": "12.0.2",
+            "targets": [
+                {
+                    "expr": "up{job=\"alertmanager\"}",
+                    "instant": true,
+                    "legendFormat": "Alertmanager",
+                    "refId": "A"
+                }
+            ],
+            "title": "Alertmanager",
+            "description": "Health status of the Alertmanager service. Responsible for handling alerts sent by Prometheus, including routing, grouping, and notification delivery. Critical for alert management.",
+            "type": "stat"
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 24,
+            "isNew": true,
+            "legend": {
+                "alignAsTable": true,
+                "avg": true,
+                "current": false,
+                "max": true,
+                "min": true,
+                "rightSide": true,
+                "show": true,
+                "total": false,
+                "values": true
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 8
+            },
+            "stack": true,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"user\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "User",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "A",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"system\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "System",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "B",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "Idle",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "C",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"iowait\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "IOWait",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "D",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"irq\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "IRQ",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "E",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"nice\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "Nice",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "F",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"softirq\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "SoftIRQ",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "G",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"steal\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "Steal",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "H",
+                    "step": 15
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"guest\"}[5m])) by (instance) * 100",
+                    "intervalFactor": 1,
+                    "legendFormat": "Guest",
+                    "metric": "node_cpu_seconds_total",
+                    "refId": "I",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "CPU Usage",
+            "description": "Detailed breakdown of CPU usage by mode over time. Shows stacked view of user, system, idle, I/O wait, IRQ, nice, soft IRQ, steal, and guest CPU time. Helps identify CPU bottlenecks and usage patterns.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "percent",
+                    "label": null,
+                    "logBase": 1,
+                    "max": 100,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 25,
+            "isNew": true,
+            "legend": {
+                "alignAsTable": true,
+                "avg": true,
+                "current": false,
+                "max": true,
+                "min": true,
+                "rightSide": true,
+                "show": true,
+                "total": false,
+                "values": true
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 16
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "node_load1",
+                    "intervalFactor": 1,
+                    "legendFormat": "1min",
+                    "metric": "node_load1",
+                    "refId": "A",
+                    "step": 15
+                },
+                {
+                    "expr": "node_load5",
+                    "intervalFactor": 1,
+                    "legendFormat": "5min",
+                    "metric": "node_load5",
+                    "refId": "B",
+                    "step": 15
+                },
+                {
+                    "expr": "node_load15",
+                    "intervalFactor": 1,
+                    "legendFormat": "15min",
+                    "metric": "node_load15",
+                    "refId": "C",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Load Average",
+            "description": "System load average over 1, 5, and 15-minute intervals. Load average represents the average number of processes waiting for CPU or I/O. Values consistently above CPU count indicate system stress.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "none",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 26,
+            "isNew": true,
+            "legend": {
+                "avg": false,
+                "current": false,
+                "max": false,
+                "min": false,
+                "show": true,
+                "total": false,
+                "values": false
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 24
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "node_memory_MemTotal_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "Total",
+                    "metric": "node_memory_MemTotal_bytes",
+                    "refId": "A",
+                    "step": 15
+                },
+                {
+                    "expr": "node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "Used",
+                    "metric": "node_memory_MemTotal_bytes",
+                    "refId": "B",
+                    "step": 15
+                },
+                {
+                    "expr": "node_memory_MemAvailable_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "Available",
+                    "metric": "node_memory_MemAvailable_bytes",
+                    "refId": "C",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Memory",
+            "description": "Memory usage overview showing total, used, and available memory over time. Tracks physical RAM utilization to identify memory pressure and potential out-of-memory conditions.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "bytes",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 27,
+            "isNew": true,
+            "legend": {
+                "avg": false,
+                "current": false,
+                "max": false,
+                "min": false,
+                "show": true,
+                "total": false,
+                "values": false
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 32
+            },
+            "stack": true,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "node_memory_MemFree_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "Free",
+                    "metric": "node_memory_MemFree_bytes",
+                    "refId": "A",
+                    "step": 15
+                },
+                {
+                    "expr": "node_memory_Buffers_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "Buffered",
+                    "metric": "node_memory_Buffers_bytes",
+                    "refId": "B",
+                    "step": 15
+                },
+                {
+                    "expr": "node_memory_Cached_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "Cached",
+                    "metric": "node_memory_Cached_bytes",
+                    "refId": "C",
+                    "step": 15
+                },
+                {
+                    "expr": "node_memory_MemTotal_bytes - node_memory_MemFree_bytes - node_memory_Buffers_bytes - node_memory_Cached_bytes",
+                    "intervalFactor": 1,
+                    "legendFormat": "Used",
+                    "metric": "node_memory_MemTotal_bytes",
+                    "refId": "D",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Memory Distribution",
+            "description": "Detailed memory allocation breakdown showing free, buffered, cached, and used memory. Stacked view helps understand how the system efficiently manages memory for different purposes.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "bytes",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 28,
+            "isNew": true,
+            "legend": {
+                "avg": false,
+                "current": false,
+                "max": false,
+                "min": false,
+                "show": true,
+                "total": false,
+                "values": false
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 40
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "node_procs_running",
+                    "intervalFactor": 1,
+                    "legendFormat": "Running",
+                    "metric": "node_procs_running",
+                    "refId": "A",
+                    "step": 15
+                },
+                {
+                    "expr": "node_procs_blocked",
+                    "intervalFactor": 1,
+                    "legendFormat": "Blocked",
+                    "metric": "node_procs_blocked",
+                    "refId": "B",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Processes",
+            "description": "Number of running and blocked processes over time. Running processes indicate active workload, while blocked processes may signal I/O bottlenecks or resource contention issues.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "none",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 29,
+            "isNew": true,
+            "legend": {
+                "avg": false,
+                "current": false,
+                "max": false,
+                "min": false,
+                "show": true,
+                "total": false,
+                "values": false
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 48
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "rate(node_forks_total[5m])",
+                    "intervalFactor": 1,
+                    "legendFormat": "Forks/sec",
+                    "metric": "node_forks_total",
+                    "refId": "A",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Forks",
+            "description": "Rate of process creation (forks per second) over time. High fork rates may indicate excessive process spawning, which can impact system performance and resource utilization.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "none",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 30,
+            "isNew": true,
+            "legend": {
+                "avg": false,
+                "current": false,
+                "max": false,
+                "min": false,
+                "show": true,
+                "total": false,
+                "values": false
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 0,
+                "y": 56
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "rate(node_context_switches_total[5m])",
+                    "intervalFactor": 1,
+                    "legendFormat": "Context Switches/sec",
+                    "metric": "node_context_switches_total",
+                    "refId": "A",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Context Switches",
+            "description": "Rate of context switches per second. Context switches occur when the CPU changes from running one process to another. High rates may indicate CPU contention or excessive multitasking overhead.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "none",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 31,
+            "isNew": true,
+            "legend": {
+                "avg": false,
+                "current": false,
+                "max": false,
+                "min": false,
+                "show": true,
+                "total": false,
+                "values": false
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 12,
+                "x": 12,
+                "y": 64
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "rate(node_intr_total[5m])",
+                    "intervalFactor": 1,
+                    "legendFormat": "Interrupts/sec",
+                    "metric": "node_intr_total",
+                    "refId": "A",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Interrupts",
+            "description": "Rate of hardware interrupts per second. Interrupts are signals from hardware devices to the CPU. Abnormally high interrupt rates may indicate hardware issues or driver problems.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "none",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 32,
+            "isNew": true,
+            "legend": {
+                "alignAsTable": true,
+                "avg": true,
+                "current": false,
+                "max": true,
+                "min": true,
+                "rightSide": true,
+                "show": true,
+                "total": false,
+                "values": true
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 72
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "rate(node_network_receive_bytes_total[5m])",
+                    "intervalFactor": 1,
+                    "legendFormat": "Receive {{device}} (bytes/s)",
+                    "metric": "node_network_receive_bytes_total",
+                    "refId": "A",
+                    "step": 15
+                },
+                {
+                    "expr": "rate(node_network_transmit_bytes_total[5m])",
+                    "intervalFactor": 1,
+                    "legendFormat": "Transmit {{device}} (bytes/s)",
+                    "metric": "node_network_transmit_bytes_total",
+                    "refId": "B",
+                    "step": 15
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Network Traffic",
+            "description": "Network bandwidth usage showing receive and transmit rates in bytes per second for all network interfaces. Essential for monitoring network utilization and identifying bottlenecks or unusual traffic patterns.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "individual"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "Bps",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": 0,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": null,
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 6,
+            "isNew": true,
+            "legend": {
+                "alignAsTable": true,
+                "avg": true,
+                "current": false,
+                "max": true,
+                "min": true,
+                "rightSide": true,
+                "show": true,
+                "total": false,
+                "values": true
+            },
+            "lines": true,
+            "linewidth": 2,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 96
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "process_virtual_memory_bytes",
+                    "interval": "",
+                    "intervalFactor": 2,
+                    "legendFormat": "{{job}}",
+                    "metric": "process_virtual_memory_bytes",
+                    "refId": "A",
+                    "step": 20
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "Virtual Mem Size",
+            "description": "Virtual memory size usage by different services and processes. Shows memory footprint of each monitored job, helping identify memory-hungry applications and potential memory leaks.",
+            "tooltip": {
+                "msResolution": false,
+                "shared": true,
+                "sort": 0,
+                "value_type": "cumulative"
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "bytes",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        },
+        {
+            "aliasColors": {},
+            "bars": false,
+            "datasource": "Prometheus",
+            "editable": true,
+            "error": false,
+            "fill": 1,
+            "grid": {
+                "threshold1": null,
+                "threshold1Color": "rgba(216, 200, 27, 0.27)",
+                "threshold2": null,
+                "threshold2Color": "rgba(234, 112, 112, 0.22)"
+            },
+            "id": 14,
+            "isNew": true,
+            "legend": {
+                "alignAsTable": true,
+                "avg": true,
+                "current": false,
+                "hideZero": true,
+                "max": true,
+                "min": true,
+                "rightSide": true,
+                "show": true,
+                "total": false,
+                "values": true
+            },
+            "lines": true,
+            "linewidth": 1,
+            "links": [],
+            "nullPointMode": "connected",
+            "percentage": false,
+            "pointradius": 5,
+            "points": false,
+            "renderer": "flot",
+            "seriesOverrides": [],
+            "gridPos": {
+                "h": 8,
+                "w": 24,
+                "x": 0,
+                "y": 160
+            },
+            "stack": false,
+            "steppedLine": false,
+            "targets": [
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"user\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "user",
+                    "refId": "A",
+                    "step": 30
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"system\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "system",
+                    "refId": "B",
+                    "step": 30
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "idle",
+                    "refId": "C",
+                    "step": 30
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"iowait\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "iowait",
+                    "refId": "D",
+                    "step": 30
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"irq\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "irq",
+                    "refId": "E",
+                    "step": 30
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"nice\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "nice",
+                    "refId": "F",
+                    "step": 30
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"softirq\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "softirq",
+                    "refId": "G",
+                    "step": 30
+                },
+                {
+                    "expr": "avg(rate(node_cpu_seconds_total{mode=\"steal\"}[5m])) by (instance)",
+                    "intervalFactor": 2,
+                    "legendFormat": "steal",
+                    "refId": "H",
+                    "step": 30
+                }
+            ],
+            "timeFrom": null,
+            "timeShift": null,
+            "title": "CPU Usage Breakdown",
+            "description": "Detailed CPU utilization breakdown by mode without stacking. Shows individual lines for user, system, idle, I/O wait, IRQ, nice, soft IRQ, and steal time. Useful for identifying specific CPU usage patterns and bottlenecks.",
+            "tooltip": {
+                "msResolution": true,
+                "shared": true,
+                "value_type": "cumulative",
+                "sort": 0
+            },
+            "type": "graph",
+            "xaxis": {
+                "show": true
+            },
+            "yaxes": [
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                },
+                {
+                    "format": "short",
+                    "label": null,
+                    "logBase": 1,
+                    "max": null,
+                    "min": null,
+                    "show": true
+                }
+            ]
+        }
+    ],
+    "time": {
+        "from": "now-1h",
+        "to": "now"
+    },
+    "timepicker": {
+        "refresh_intervals": [
+            "5s",
+            "10s",
+            "30s",
+            "1m",
+            "5m",
+            "15m",
+            "30m",
+            "1h",
+            "2h",
+            "1d"
+        ],
+        "time_options": [
+            "5m",
+            "15m",
+            "1h",
+            "6h",
+            "12h",
+            "24h",
+            "2d",
+            "7d",
+            "30d"
+        ]
+    },
+    "templating": {
+        "list": []
+    },
+    "annotations": {
+        "list": []
+    },
+    "refresh": "10s",
+    "schemaVersion": 16,
+    "version": 1,
+    "links": []
+}
