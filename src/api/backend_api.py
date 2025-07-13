@@ -551,16 +551,38 @@ def get_current_model_metrics():
     Returns the latest Precision@10 and MAP@10 values for all models.
     """
     try:
+        from prometheus_client import generate_latest, REGISTRY
+        import re
+        
         metrics = {}
         
-        # Get current metric values
+        # Generate the metrics output and parse it
+        metrics_output = generate_latest(REGISTRY).decode('utf-8')
+        
+        # Parse precision@10 metrics
+        precision_pattern = r'model_precision_at_10\{model_type="([^"]+)"\}\s+([\d.]+)'
+        precision_matches = re.findall(precision_pattern, metrics_output)
+        
+        # Parse MAP@10 metrics  
+        map_pattern = r'model_map_at_10\{model_type="([^"]+)"\}\s+([\d.]+)'
+        map_matches = re.findall(map_pattern, metrics_output)
+        
+        # Organize the results
         for model_type in ["svd", "tfidf", "hybrid"]:
-            precision_metric = model_precision_at_10.labels(model_type=model_type)
-            map_metric = model_map_at_10.labels(model_type=model_type)
+            precision_value = 0.0
+            map_value = 0.0
             
-            # Get the current values (note: _value is the internal Prometheus value)
-            precision_value = precision_metric._value._value if hasattr(precision_metric._value, '_value') else 0.0
-            map_value = map_metric._value._value if hasattr(map_metric._value, '_value') else 0.0
+            # Find precision value for this model type
+            for match_model, match_value in precision_matches:
+                if match_model == model_type:
+                    precision_value = float(match_value)
+                    break
+            
+            # Find MAP value for this model type
+            for match_model, match_value in map_matches:
+                if match_model == model_type:
+                    map_value = float(match_value)
+                    break
             
             metrics[model_type] = {
                 "precision_at_10": precision_value,
