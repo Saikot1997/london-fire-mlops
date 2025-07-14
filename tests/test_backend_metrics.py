@@ -15,10 +15,10 @@ from prometheus_client import Counter, Histogram, Gauge, generate_latest, Collec
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 # Import constants from backend API to ensure consistency
-from api.backend_api import MODEL_TYPES, DRIFT_PERIODS, METRIC_TYPES
+from src.api.backend_api import MODEL_TYPES, DRIFT_PERIODS, METRIC_TYPES
 # Import the actual metric instances for reference to ensure our test
 # metrics match the production configuration exactly
-from api.backend_api import (
+from src.api.backend_api import (
     model_precision_at_10,
     model_map_at_10,
     models_trained_total,
