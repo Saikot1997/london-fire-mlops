@@ -9,21 +9,18 @@ from datetime import datetime, timedelta
 import bcrypt
 import jwt
 import os
-import re
 import time
 import threading
 from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
-from prometheus_client import Counter, Histogram, Gauge, generate_latest, REGISTRY
+from prometheus_client import Counter, Histogram, Gauge
 
 from ..models import train_svd, recommend_svd
 from ..models import train_tfidf, recommend_tfidf
 from ..models import train_hybrid, recommend_hybrid
 
-# --- Compiled Regex Patterns for Performance ---
-# Compile regex patterns once at module scope for better performance
-PRECISION_PATTERN = re.compile(r'model_precision_at_10\{model_type="([^"]+)"\}\s+([\d.]+)')
-MAP_PATTERN = re.compile(r'model_map_at_10\{model_type="([^"]+)"\}\s+([\d.]+)')
+# --- Direct Metric Access Configuration ---
+# Using direct metric access instead of brittle regex parsing for better reliability
 
 # --- Model Types Configuration ---
 # Define supported model types to avoid duplication and ensure consistency
@@ -517,36 +514,18 @@ async def evaluate_model(model_type: str):
 def get_current_model_metrics():
     """
     Get current model quality metrics values from Prometheus.
-    Returns the latest Precision@10 and MAP@10 values for all models.
+    Returns the latest Precision@10 and MAP@10 values for all models using direct metric access.
     """
     try:
         metrics = {}
         
-        # Generate the metrics output and parse it
-        metrics_output = generate_latest(REGISTRY).decode('utf-8')
-        
-        # Parse precision@10 metrics using compiled pattern
-        precision_matches = PRECISION_PATTERN.findall(metrics_output)
-        
-        # Parse MAP@10 metrics using compiled pattern
-        map_matches = MAP_PATTERN.findall(metrics_output)
-        
-        # Organize the results
+        # Use direct metric access instead of brittle regex parsing
         for model_type in MODEL_TYPES:
-            precision_value = 0.0
-            map_value = 0.0
+            # Get precision@10 value directly from the gauge
+            precision_value = model_precision_at_10.labels(model_type=model_type)._value._value
             
-            # Find precision value for this model type
-            for match_model, match_value in precision_matches:
-                if match_model == model_type:
-                    precision_value = float(match_value)
-                    break
-            
-            # Find MAP value for this model type
-            for match_model, match_value in map_matches:
-                if match_model == model_type:
-                    map_value = float(match_value)
-                    break
+            # Get MAP@10 value directly from the gauge
+            map_value = model_map_at_10.labels(model_type=model_type)._value._value
             
             metrics[model_type] = {
                 "precision_at_10": precision_value,
