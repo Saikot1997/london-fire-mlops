@@ -69,8 +69,9 @@ jobs:
         flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
 
     - name: Test with pytest
+      env:
+        PYTHONPATH: src
       run: |
-        export PYTHONPATH=src:$PYTHONPATH
         pytest
 
     - name: Build Docker services with Compose
