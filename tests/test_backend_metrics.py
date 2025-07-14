@@ -131,7 +131,7 @@ def metrics_registry():
 
 def test_all_target_metrics_present(metrics_registry):
     """Test that all expected metrics are present in the output."""
-    _log_or_print("\n� Testing: All target metrics are present...")
+    _log_or_print("\n🧪 Testing: All target metrics are present...")
     
     metrics_output = generate_latest(metrics_registry).decode('utf-8')
     
