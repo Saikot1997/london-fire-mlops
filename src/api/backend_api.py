@@ -13,7 +13,7 @@ import time
 import threading
 from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
-from prometheus_client import Counter, Histogram, Gauge
+from prometheus_client import Counter, Histogram, Gauge, REGISTRY
 
 from ..models import train_svd, recommend_svd
 from ..models import train_tfidf, recommend_tfidf
@@ -514,18 +514,24 @@ async def evaluate_model(model_type: str):
 def get_current_model_metrics():
     """
     Get current model quality metrics values from Prometheus.
-    Returns the latest Precision@10 and MAP@10 values for all models using direct metric access.
+    Returns the latest Precision@10 and MAP@10 values for all models using efficient registry sampling.
     """
     try:
         metrics = {}
         
-        # Use direct metric access instead of brittle regex parsing
+        # Use REGISTRY.get_sample_value() for most efficient metric access
         for model_type in MODEL_TYPES:
-            # Get precision@10 value directly from the gauge
-            precision_value = model_precision_at_10.labels(model_type=model_type)._value._value
+            # Get precision@10 value using registry sampling method
+            precision_value = REGISTRY.get_sample_value(
+                'model_precision_at_10',
+                labels={'model_type': model_type}
+            ) or 0.0
             
-            # Get MAP@10 value directly from the gauge
-            map_value = model_map_at_10.labels(model_type=model_type)._value._value
+            # Get MAP@10 value using registry sampling method
+            map_value = REGISTRY.get_sample_value(
+                'model_map_at_10',
+                labels={'model_type': model_type}
+            ) or 0.0
             
             metrics[model_type] = {
                 "precision_at_10": precision_value,
