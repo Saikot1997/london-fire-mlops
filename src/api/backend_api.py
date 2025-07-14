@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 import bcrypt
 import jwt
 import os
+import re
 import time
 import threading
 from contextlib import asynccontextmanager
@@ -18,6 +19,11 @@ from prometheus_client import Counter, Histogram, Gauge
 from ..models import train_svd, recommend_svd
 from ..models import train_tfidf, recommend_tfidf
 from ..models import train_hybrid, recommend_hybrid
+
+# --- Compiled Regex Patterns for Performance ---
+# Compile regex patterns once at module scope for better performance
+PRECISION_PATTERN = re.compile(r'model_precision_at_10\{model_type="([^"]+)"\}\s+([\d.]+)')
+MAP_PATTERN = re.compile(r'model_map_at_10\{model_type="([^"]+)"\}\s+([\d.]+)')
 
 # --- Environment & App Setup ---
 load_dotenv()
@@ -555,20 +561,17 @@ def get_current_model_metrics():
     """
     try:
         from prometheus_client import generate_latest, REGISTRY
-        import re
         
         metrics = {}
         
         # Generate the metrics output and parse it
         metrics_output = generate_latest(REGISTRY).decode('utf-8')
         
-        # Parse precision@10 metrics
-        precision_pattern = r'model_precision_at_10\{model_type="([^"]+)"\}\s+([\d.]+)'
-        precision_matches = re.findall(precision_pattern, metrics_output)
+        # Parse precision@10 metrics using compiled pattern
+        precision_matches = PRECISION_PATTERN.findall(metrics_output)
         
-        # Parse MAP@10 metrics  
-        map_pattern = r'model_map_at_10\{model_type="([^"]+)"\}\s+([\d.]+)'
-        map_matches = re.findall(map_pattern, metrics_output)
+        # Parse MAP@10 metrics using compiled pattern
+        map_matches = MAP_PATTERN.findall(metrics_output)
         
         # Organize the results
         for model_type in ["svd", "tfidf", "hybrid"]:
