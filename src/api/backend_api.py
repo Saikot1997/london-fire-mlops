@@ -114,7 +114,9 @@ try:
             inprogress_labels=True,
         )
         metrics_registry = REGISTRY
-except Exception:
+except (ImportError, AttributeError) as e:
+    import logging
+    logging.error(f"Error during Prometheus metrics setup: {e}")
     # Fallback to default setup
     instrumentator = Instrumentator(
         should_group_status_codes=False,
