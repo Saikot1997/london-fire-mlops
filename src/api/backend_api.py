@@ -195,7 +195,6 @@ async def evaluate_model_quality(model_type: str):
         # TODO: Import evaluation functions when proper Surprise model evaluation is implemented
         # from ..models.experiment_svd_gridsearch import precision_at_k, mean_average_precision_at_k
         import pandas as pd
-        import pickle
         from scipy.sparse import csr_matrix
         from sklearn.model_selection import train_test_split
         
@@ -229,15 +228,11 @@ async def evaluate_model_quality(model_type: str):
                 print(f"Warning: Could not find model file at {model_file}")
                 return
                 
-            with open(model_file, 'rb') as f:
-                model_bundle = pickle.load(f)
-            
-            # For different model types, extract the appropriate model
+            # TODO: Implement proper model evaluation with loaded models
+            # For now using placeholder values while evaluation pipeline is developed
             if model_type == "svd":
                 # SVD model is the trained Surprise model
-                model = model_bundle  # Assume SVD bundle contains the model directly
                 # Note: SVD evaluation would need different handling for Surprise models
-                # For now, set placeholder values
                 precision = 0.15  # Placeholder
                 mapk = 0.12  # Placeholder
             elif model_type == "tfidf":
@@ -247,16 +242,9 @@ async def evaluate_model_quality(model_type: str):
                 mapk = 0.14  # Placeholder
             elif model_type == "hybrid":
                 # Hybrid model combines SVD + TF-IDF
-                model = model_bundle.get('model')  # Extract model from bundle
-                if model and hasattr(model, 'test'):
-                    # For Surprise models, we would need to prepare testset and get predictions
-                    # This requires more complex data preparation, so using placeholders for now
-                    # TODO: Implement proper Surprise model evaluation pipeline
-                    precision = 0.20  # Placeholder for hybrid
-                    mapk = 0.16  # Placeholder
-                else:
-                    precision = 0.20  # Placeholder for hybrid
-                    mapk = 0.16  # Placeholder
+                # Using placeholders for now; TODO: Implement proper evaluation pipeline
+                precision = 0.20  # Placeholder for hybrid
+                mapk = 0.16  # Placeholder
             else:
                 precision = 0.10  # Default placeholder
                 mapk = 0.08  # Default placeholder
