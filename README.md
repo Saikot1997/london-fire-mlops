@@ -17,6 +17,11 @@
 ![MLflow](https://img.shields.io/badge/MLflow-0194E2?style=flat&logo=mlflow&logoColor=white)
 ![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
 ![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
+![Alertmanager](https://img.shields.io/badge/Alertmanager-E6522C?style=flat&logo=prometheus&logoColor=white)
+![pgAdmin](https://img.shields.io/badge/pgAdmin-316192?style=flat&logo=postgresql&logoColor=white)
+![cAdvisor](https://img.shields.io/badge/cAdvisor-1F77B4?style=flat&logo=google&logoColor=white)
+![Node Exporter](https://img.shields.io/badge/Node%20Exporter-E6522C?style=flat&logo=prometheus&logoColor=white)
+![Postgres Exporter](https://img.shields.io/badge/Postgres%20Exporter-E6522C?style=flat&logo=prometheus&logoColor=white)
 
 <!-- Deployment -->
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)
@@ -165,7 +170,7 @@ The **PostgreSQL** database follows a normalized schema designed for efficient m
 - **Custom ML Metrics**: Model quality tracking (Precision@10, MAP@10), training duration, performance drift detection
 - **API Metrics**: Request latency, error rates, success rates, and user engagement tracking
 - **Container Monitoring**: Docker container resource usage and health monitoring
-- **Database Monitoring**: PostgreSQL performance metrics and connection health
+- **Database Monitoring**: PostgreSQL performance metrics via Postgres Exporter (connection health, query performance, database statistics)
 
 ## :package: Installation
 
@@ -226,8 +231,10 @@ docker-compose up -d
 - **pgAdmin**: http://localhost:5050
 - **cAdvisor**: http://localhost:8080
 - **Node Exporter**: http://localhost:9110
-- **Postgres Exporter**: http://localhost:9187
+- **Postgres Exporter**: http://localhost:9187 ([setup guide](https://github.com/prometheus-community/postgres_exporter#quick-start))
 - **Database**: localhost:5432
+
+> **Note**: Postgres Exporter requires database credentials to be configured. In development mode, it's automatically configured via Docker environment variables. For custom setups, see the [official documentation](https://github.com/prometheus-community/postgres_exporter) for connection string configuration.
 
 #### (b) Production Mode (Only user-facing services exposed)
 ```bash
