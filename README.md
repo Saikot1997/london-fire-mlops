@@ -242,7 +242,6 @@ docker-compose -f docker-compose.yml up -d
 - **Prometheus Metrics**: http://localhost:8000/metrics
 - **Grafana**: http://localhost:3000 (admin/admin)
 - **pgAdmin**: http://localhost:5050
-- **Postgres Exporter**: http://localhost:9187
 
 *Note: In production mode, internal services (MLflow, Prometheus, database, etc.) are not exposed to localhost for security reasons but are accessible within the Docker network.*
 
