@@ -97,7 +97,7 @@ def metrics_registry():
     )
 
     test_models_trained_total = Counter(
-        'models_trained_total',
+        'models_trained',
         'Total number of model training operations completed',
         ['model_type', 'status'],
         registry=registry
@@ -316,8 +316,9 @@ def validate_metric_consistency():
     # Ensure metric names match (note: prometheus_client may truncate names due to conflicts)
     assert model_precision_at_10._name == 'model_precision_at_10'
     assert model_map_at_10._name == 'model_map_at_10'
-    # Note: models_trained_total might be truncated due to naming conflicts
-    assert models_trained_total._name in ['models_trained_total', 'models_trained']
+    # Note: Counter metrics have _total suffix added automatically by prometheus
+    # The metric definition uses 'models_trained' but the final name becomes 'models_trained_total'
+    assert models_trained_total._name == 'models_trained'
     assert model_evaluation_duration_seconds._name == 'model_evaluation_duration_seconds'
     assert model_performance_drift._name == 'model_performance_drift'
     

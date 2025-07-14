@@ -105,3 +105,4 @@ src/data/data_statistics.ipynb
 logs/*
 !logs/.gitkeep
 mlruns/
+.python-version

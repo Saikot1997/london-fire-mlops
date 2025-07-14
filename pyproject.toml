@@ -1,0 +1,27 @@
+[project]
+name = "movie-recommender"
+version = "0.1.0"
+description = "Movie Recommendation System with MLOps"
+readme = "README.md"
+requires-python = ">=3.10,<3.12"
+dependencies = [
+    "streamlit==1.45.1",
+    "httpx==0.28.1",
+    "fastapi==0.115.13",
+    "pydantic==2.11.7",
+    "pytest==8.4.0",
+    "python-dotenv==1.1.0",
+    "SQLAlchemy==2.0.41",
+    "asyncpg==0.30.0",
+    "psycopg2_binary==2.9.10",
+    "bcrypt==3.2.2",
+    "PyJWT==2.10.1",
+    "numpy>=1.24.0,<1.26.0",
+    "pandas>=2.2.0,<2.4.0",
+    "scikit-learn>=1.5.0",
+    "scipy>=1.10.0",
+    "scikit-surprise>=1.1.4",
+    "requests>=2.32.4",
+    "mlflow>=3.1.1",
+    "prometheus-fastapi-instrumentator>=7.1.0",
+]

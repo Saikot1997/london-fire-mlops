@@ -86,6 +86,16 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Movie Recommender API", version="1.0", lifespan=lifespan)
 
 # --- Prometheus Metrics Setup ---
+# Clear registry to avoid duplicate registration errors in testing
+try:
+    # Only clear if we detect testing environment
+    if 'pytest' in sys.modules:
+        import prometheus_client
+        prometheus_client.REGISTRY._collector_to_names.clear()
+        prometheus_client.REGISTRY._names_to_collectors.clear()
+except Exception:
+    pass  # Ignore any errors during cleanup
+
 # Initialize Prometheus instrumentator with comprehensive settings
 instrumentator = Instrumentator(
     should_group_status_codes=False,
@@ -99,7 +109,7 @@ instrumentator = Instrumentator(
 
 # Custom metrics for movie recommendation system
 recommendation_requests_total = Counter(
-    'movie_recommendation_requests_total',
+    'movie_recommendation_requests',
     'Total number of movie recommendation requests',
     ['user_id', 'algorithm', 'status']
 )
@@ -112,7 +122,7 @@ recommendation_duration_seconds = Histogram(
 )
 
 user_ratings_total = Counter(
-    'user_ratings_total',
+    'user_ratings',
     'Total number of user ratings submitted',
     ['rating_value']
 )
@@ -138,7 +148,7 @@ model_map_at_10 = Gauge(
 )
 
 models_trained_total = Counter(
-    'models_trained_total',
+    'models_trained',
     'Total number of model training operations completed',
     ['model_type', 'status']
 )
