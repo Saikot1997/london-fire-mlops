@@ -25,6 +25,10 @@ from ..models import train_hybrid, recommend_hybrid
 PRECISION_PATTERN = re.compile(r'model_precision_at_10\{model_type="([^"]+)"\}\s+([\d.]+)')
 MAP_PATTERN = re.compile(r'model_map_at_10\{model_type="([^"]+)"\}\s+([\d.]+)')
 
+# --- Model Types Configuration ---
+# Define supported model types to avoid duplication and ensure consistency
+MODEL_TYPES = ["svd", "tfidf", "hybrid"]
+
 # --- Environment & App Setup ---
 load_dotenv()
 
@@ -152,7 +156,7 @@ training_locks = {
 # This ensures the metrics are registered and visible even before first evaluation
 def initialize_model_metrics():
     """Initialize model quality metrics with default values for all model types."""
-    for model_type in ["svd", "tfidf", "hybrid"]:
+    for model_type in MODEL_TYPES:
         model_precision_at_10.labels(model_type=model_type).set(0.0)
         model_map_at_10.labels(model_type=model_type).set(0.0)
         model_training_total.labels(model_type=model_type, status="success").inc(0)
@@ -499,8 +503,8 @@ async def evaluate_model(model_type: str):
     Manually trigger model quality evaluation for a specific model type.
     Calculates Precision@10 and MAP@10 metrics and updates Prometheus metrics.
     """
-    if model_type not in ["svd", "tfidf", "hybrid"]:
-        raise HTTPException(status_code=400, detail="Model type must be 'svd', 'tfidf', or 'hybrid'")
+    if model_type not in MODEL_TYPES:
+        raise HTTPException(status_code=400, detail=f"Model type must be one of: {', '.join(MODEL_TYPES)}")
     
     try:
         await evaluate_model_quality(model_type)
@@ -528,7 +532,7 @@ def get_current_model_metrics():
         map_matches = MAP_PATTERN.findall(metrics_output)
         
         # Organize the results
-        for model_type in ["svd", "tfidf", "hybrid"]:
+        for model_type in MODEL_TYPES:
             precision_value = 0.0
             map_value = 0.0
             
@@ -561,7 +565,7 @@ async def evaluate_all_models():
     """
     results = {}
     
-    for model_type in ["svd", "tfidf", "hybrid"]:
+    for model_type in MODEL_TYPES:
         try:
             await evaluate_model_quality(model_type)
             results[model_type] = "success"
