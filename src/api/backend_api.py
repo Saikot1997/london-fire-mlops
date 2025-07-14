@@ -12,6 +12,7 @@ import os
 import time
 import threading
 import sys
+import logging
 from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
 from prometheus_client import Counter, Histogram, Gauge, REGISTRY
@@ -20,6 +21,14 @@ from prometheus_client import Counter, Histogram, Gauge, REGISTRY
 from src.models import train_svd, recommend_svd
 from src.models import train_tfidf, recommend_tfidf
 from src.models import train_hybrid, recommend_hybrid
+
+# --- Logging Configuration ---
+# Configure structured logging for the application
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 # --- Direct Metric Access Configuration ---
 # Using direct metric access instead of brittle regex parsing for better reliability
@@ -58,10 +67,10 @@ async def get_db_conn():
 async def lifespan(app: FastAPI):
     """Lifespan event handler for FastAPI app startup and shutdown."""
     # Startup
-    print("🚀 Movie Recommender API starting up...")
+    logger.info("🚀 Movie Recommender API starting up...")
     
     # Initialize model quality metrics to ensure they appear in /metrics endpoint
-    print("📊 Initializing model quality metrics...")
+    logger.info("📊 Initializing model quality metrics...")
     initialize_model_metrics()
     
     # Set some example metrics with realistic values
@@ -73,13 +82,13 @@ async def lifespan(app: FastAPI):
     model_map_at_10.labels(model_type="tfidf").set(0.14)
     model_map_at_10.labels(model_type="hybrid").set(0.16)
     
-    print("✅ Model quality metrics initialized and available at /metrics")
-    print("🎯 Ready to serve requests!")
+    logger.info("✅ Model quality metrics initialized and available at /metrics")
+    logger.info("🎯 Ready to serve requests!")
     
     yield
     
     # Shutdown (if needed)
-    print("🛑 Movie Recommender API shutting down...")
+    logger.info("🛑 Movie Recommender API shutting down...")
 
 app = FastAPI(title="Movie Recommender API", version="1.0", lifespan=lifespan)
 
@@ -115,8 +124,7 @@ try:
         )
         metrics_registry = REGISTRY
 except (ImportError, AttributeError) as e:
-    import logging
-    logging.error(f"Error during Prometheus metrics setup: {e}")
+    logger.error(f"Error during Prometheus metrics setup: {e}")
     # Fallback to default setup
     instrumentator = Instrumentator(
         should_group_status_codes=False,
@@ -282,10 +290,12 @@ async def evaluate_model_quality(model_type: str):
             model_precision_at_10.labels(model_type=model_type).set(precision)
             model_map_at_10.labels(model_type=model_type).set(mapk)
             
-            print(f"Model {model_type} evaluation completed: Precision@10={precision:.4f}, MAP@10={mapk:.4f}")
+            logger.info(
+                f"Model {model_type} evaluation completed: Precision@10={precision:.4f}, MAP@10={mapk:.4f}"
+            )
             
     except Exception as e:
-        print(f"Error during model evaluation for {model_type}: {e}")
+        logger.error(f"Error during model evaluation for {model_type}: {e}")
         # Set default values on error
         model_precision_at_10.labels(model_type=model_type).set(0.05)
         model_map_at_10.labels(model_type=model_type).set(0.03)
