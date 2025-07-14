@@ -18,15 +18,15 @@ from prometheus_client import Counter, Histogram, Gauge, REGISTRY
 
 # Import models using absolute imports for better compatibility
 try:
-    # Try relative imports first (works when run as package)
-    from ..models import train_svd, recommend_svd
-    from ..models import train_tfidf, recommend_tfidf
-    from ..models import train_hybrid, recommend_hybrid
-except ImportError:
-    # Fallback to absolute imports (works in testing/direct execution)
+    # Try absolute imports first (works in testing/CI environments)
     from src.models import train_svd, recommend_svd
     from src.models import train_tfidf, recommend_tfidf
     from src.models import train_hybrid, recommend_hybrid
+except ImportError:
+    # Fallback to relative imports (works when run as package)
+    from ..models import train_svd, recommend_svd
+    from ..models import train_tfidf, recommend_tfidf
+    from ..models import train_hybrid, recommend_hybrid
 
 # --- Logging Configuration ---
 # Configure structured logging for the application
