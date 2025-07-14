@@ -14,7 +14,7 @@ import time
 import threading
 from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
-from prometheus_client import Counter, Histogram, Gauge
+from prometheus_client import Counter, Histogram, Gauge, generate_latest, REGISTRY
 
 from ..models import train_svd, recommend_svd
 from ..models import train_tfidf, recommend_tfidf
@@ -560,8 +560,6 @@ def get_current_model_metrics():
     Returns the latest Precision@10 and MAP@10 values for all models.
     """
     try:
-        from prometheus_client import generate_latest, REGISTRY
-        
         metrics = {}
         
         # Generate the metrics output and parse it

@@ -8,12 +8,12 @@ import logging
 import os
 from prometheus_client import Counter, Histogram, Gauge, generate_latest, CollectorRegistry
 
-# Configure logging for test output
-logging.basicConfig(level=logging.INFO, format='%(message)s')
-logger = logging.getLogger(__name__)
-
 # Check if we should run in verbose mode (useful for debugging)
 VERBOSE = os.environ.get('TEST_VERBOSE', 'false').lower() == 'true'
+
+# Configure logging for test output
+logging.basicConfig(level=logging.DEBUG if VERBOSE else logging.INFO, format='%(message)s')
+logger = logging.getLogger(__name__)
 
 
 def _log_or_print(message: str, force_print: bool = False) -> None:
