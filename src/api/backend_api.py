@@ -17,10 +17,10 @@ from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
 from prometheus_client import Counter, Histogram, Gauge, REGISTRY
 
-# Import models directly as part of the package structure
-from src.models import train_svd, recommend_svd
-from src.models import train_tfidf, recommend_tfidf
-from src.models import train_hybrid, recommend_hybrid
+# Import models using relative imports from the models package
+from ..models import train_svd, recommend_svd
+from ..models import train_tfidf, recommend_tfidf
+from ..models import train_hybrid, recommend_hybrid
 
 # --- Logging Configuration ---
 # Configure structured logging for the application
