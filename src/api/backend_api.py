@@ -86,84 +86,115 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Movie Recommender API", version="1.0", lifespan=lifespan)
 
 # --- Prometheus Metrics Setup ---
-# Clear registry to avoid duplicate registration errors in testing
+# Use separate CollectorRegistry for testing to avoid conflicts
 try:
-    # Only clear if we detect testing environment
+    # Only use a separate CollectorRegistry in testing environment
     if 'pytest' in sys.modules:
-        import prometheus_client
-        prometheus_client.REGISTRY._collector_to_names.clear()
-        prometheus_client.REGISTRY._names_to_collectors.clear()
+        from prometheus_client import CollectorRegistry
+        test_registry = CollectorRegistry()
+        instrumentator = Instrumentator(
+            registry=test_registry,
+            should_group_status_codes=False,
+            should_ignore_untemplated=True,
+            should_respect_env_var=False,  # Disable env var check to always enable metrics
+            should_instrument_requests_inprogress=True,
+            excluded_handlers=["/docs", "/openapi.json", "/redoc", "/favicon.ico"],
+            inprogress_name="movie_api_inprogress",
+            inprogress_labels=True,
+        )
+        # Use the test registry for metrics creation
+        metrics_registry = test_registry
+    else:
+        # Use default registry for production
+        instrumentator = Instrumentator(
+            should_group_status_codes=False,
+            should_ignore_untemplated=True,
+            should_respect_env_var=False,  # Disable env var check to always enable metrics
+            should_instrument_requests_inprogress=True,
+            excluded_handlers=["/docs", "/openapi.json", "/redoc", "/favicon.ico"],
+            inprogress_name="movie_api_inprogress",
+            inprogress_labels=True,
+        )
+        metrics_registry = REGISTRY
 except Exception:
-    pass  # Ignore any errors during cleanup
-
-# Initialize Prometheus instrumentator with comprehensive settings
-instrumentator = Instrumentator(
-    should_group_status_codes=False,
-    should_ignore_untemplated=True,
-    should_respect_env_var=False,  # Disable env var check to always enable metrics
-    should_instrument_requests_inprogress=True,
-    excluded_handlers=["/docs", "/openapi.json", "/redoc", "/favicon.ico"],
-    inprogress_name="movie_api_inprogress",
-    inprogress_labels=True,
-)
+    # Fallback to default setup
+    instrumentator = Instrumentator(
+        should_group_status_codes=False,
+        should_ignore_untemplated=True,
+        should_respect_env_var=False,  # Disable env var check to always enable metrics
+        should_instrument_requests_inprogress=True,
+        excluded_handlers=["/docs", "/openapi.json", "/redoc", "/favicon.ico"],
+        inprogress_name="movie_api_inprogress",
+        inprogress_labels=True,
+    )
+    metrics_registry = REGISTRY
 
 # Custom metrics for movie recommendation system
 recommendation_requests_total = Counter(
     'movie_recommendation_requests',
     'Total number of movie recommendation requests',
-    ['user_id', 'algorithm', 'status']
+    ['user_id', 'algorithm', 'status'],
+    registry=metrics_registry
 )
 
 recommendation_duration_seconds = Histogram(
     'movie_recommendation_duration_seconds',
     'Time spent generating movie recommendations',
     ['algorithm'],
-    buckets=[0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0]
+    buckets=[0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0],
+    registry=metrics_registry
 )
 
 user_ratings_total = Counter(
     'user_ratings',
     'Total number of user ratings submitted',
-    ['rating_value']
+    ['rating_value'],
+    registry=metrics_registry
 )
 
 model_training_duration_seconds = Histogram(
     'model_training_duration_seconds',
     'Time spent training recommendation models',
     ['model_type'],
-    buckets=[0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 7.5, 10.0, 15.0]
+    buckets=[0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0, 7.5, 10.0, 15.0],
+    registry=metrics_registry
 )
 
 # Model quality metrics
 model_precision_at_10 = Gauge(
     'model_precision_at_10',
     'Model Precision@10 metric for recommendation quality',
-    ['model_type']
+    ['model_type'],
+    registry=metrics_registry
 )
 
 model_map_at_10 = Gauge(
     'model_map_at_10',
     'Model Mean Average Precision@10 metric for recommendation quality',
-    ['model_type']
+    ['model_type'],
+    registry=metrics_registry
 )
 
 models_trained_total = Counter(
     'models_trained',
     'Total number of model training operations completed',
-    ['model_type', 'status']
+    ['model_type', 'status'],
+    registry=metrics_registry
 )
 
 model_evaluation_duration_seconds = Histogram(
     'model_evaluation_duration_seconds',
     'Time spent evaluating model performance metrics',
     ['model_type'],
-    buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0]
+    buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0],
+    registry=metrics_registry
 )
 
 model_performance_drift = Gauge(
     'model_performance_drift',
     'Model performance drift detection metric tracking changes over time',
-    ['model_type', 'drift_period', 'metric_type']
+    ['model_type', 'drift_period', 'metric_type'],
+    registry=metrics_registry
 )
 
 # Add training locks - one per model type
@@ -548,16 +579,16 @@ def get_current_model_metrics():
     try:
         metrics = {}
         
-        # Use REGISTRY.get_sample_value() for most efficient metric access
+        # Use metrics_registry.get_sample_value() for most efficient metric access
         for model_type in MODEL_TYPES:
             # Get precision@10 value using registry sampling method
-            precision_value = REGISTRY.get_sample_value(
+            precision_value = metrics_registry.get_sample_value(
                 'model_precision_at_10',
                 labels={'model_type': model_type}
             ) or 0.0
             
             # Get MAP@10 value using registry sampling method
-            map_value = REGISTRY.get_sample_value(
+            map_value = metrics_registry.get_sample_value(
                 'model_map_at_10',
                 labels={'model_type': model_type}
             ) or 0.0
