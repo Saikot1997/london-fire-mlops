@@ -194,40 +194,8 @@ async def evaluate_model_quality(model_type: str):
     try:
         # TODO: Import evaluation functions when proper Surprise model evaluation is implemented
         # from ..models.experiment_svd_gridsearch import precision_at_k, mean_average_precision_at_k
-        import pandas as pd
-        from scipy.sparse import csr_matrix
-        from sklearn.model_selection import train_test_split
         
         with model_evaluation_duration_seconds.labels(model_type=model_type).time():
-            # Load ratings data for evaluation
-            ratings_file = "data/raw/ml-latest-small/ratings.csv"
-            if not os.path.exists(ratings_file):
-                print(f"Warning: Could not find ratings file at {ratings_file}")
-                return
-            
-            df_ratings = pd.read_csv(ratings_file)
-            
-            # Create user and movie mappings
-            user_map = {u: i for i, u in enumerate(df_ratings['userId'].unique())}
-            movie_map = {m: i for i, m in enumerate(df_ratings['movieId'].unique())}
-            rows = df_ratings['userId'].map(user_map)
-            cols = df_ratings['movieId'].map(movie_map)
-            
-            # Create sparse matrix
-            rating_matrix = csr_matrix(
-                (df_ratings['rating'], (rows, cols)),
-                shape=(len(user_map), len(movie_map))
-            )
-            
-            # Split into train/test
-            train, test = train_test_split(rating_matrix, test_size=0.2, random_state=42)
-            
-            # Load the appropriate model
-            model_file = f"models/{model_type}_model_bundle.pkl"
-            if not os.path.exists(model_file):
-                print(f"Warning: Could not find model file at {model_file}")
-                return
-                
             # TODO: Implement proper model evaluation with loaded models
             # For now using placeholder values while evaluation pipeline is developed
             if model_type == "svd":
