@@ -259,8 +259,26 @@ def test_metrics_output_display(metrics_registry):
         _log_or_print("=" * 50)
 
 
-def test_summary_display():
-    """Display test summary information."""
+def test_summary_display(metrics_registry):
+    """Validate and display test summary information."""
+    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    
+    # Expected metrics and their help descriptions
+    expected_metrics_help = {
+        "model_precision_at_10": "Model Precision@10 metric for recommendation quality",
+        "model_map_at_10": "Model Mean Average Precision@10 metric for recommendation quality",
+        "model_training_total": "Total number of model training operations completed",
+        "model_evaluation_duration_seconds": "Time spent evaluating model performance metrics",
+        "model_performance_drift": "Model performance drift detection metric tracking changes over time",
+    }
+    
+    # Validate that all expected metrics are present with correct help descriptions
+    for metric, help_description in expected_metrics_help.items():
+        assert metric in metrics_output, f"Metric {metric} is missing from the output."
+        help_line = f"# HELP {metric} {help_description}"
+        assert help_line in metrics_output, f"Help description for {metric} is missing or incorrect."
+    
+    # Display summary information after validation
     _log_or_print("\n✅ All metrics tests passed! Metrics are properly configured and formatted.", force_print=True)
     _log_or_print("📍 These metrics will be available at: http://localhost:8000/metrics", force_print=True)
     _log_or_print("\n🎯 Metric Summary:", force_print=True)
@@ -375,7 +393,7 @@ def test_model_metrics():
     test_map_values_in_range(registry)
     test_counter_values_non_negative(registry)
     test_metrics_output_display(registry)
-    test_summary_display()
+    test_summary_display(registry)
 
 
 if __name__ == "__main__":
