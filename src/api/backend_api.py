@@ -11,7 +11,6 @@ import jwt
 import os
 import time
 import threading
-import sys
 import logging
 from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
@@ -96,7 +95,8 @@ app = FastAPI(title="Movie Recommender API", version="1.0", lifespan=lifespan)
 # Use separate CollectorRegistry for testing to avoid conflicts
 try:
     # Only use a separate CollectorRegistry in testing environment
-    if 'pytest' in sys.modules:
+    # Use explicit environment variable for reliable test environment detection
+    if os.getenv("METRICS_ENV") == "test":
         from prometheus_client import CollectorRegistry
         test_registry = CollectorRegistry()
         instrumentator = Instrumentator(
