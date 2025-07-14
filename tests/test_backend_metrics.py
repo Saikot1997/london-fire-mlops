@@ -4,11 +4,7 @@ Test script to verify all model quality metrics are properly configured
 and will appear in the /metrics endpoint with proper HELP and TYPE information.
 """
 
-import sys
-import os
 from prometheus_client import Counter, Histogram, Gauge, generate_latest, CollectorRegistry
-
-sys.path.append('src/api')
 
 
 def test_model_metrics():
