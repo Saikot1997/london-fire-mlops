@@ -64,6 +64,11 @@ def _log_or_print(message: str, force_print: bool = False) -> None:
         logger.debug(message)
 
 
+def _get_metrics_output(metrics_registry) -> str:
+    """Helper function to get decoded metrics output from registry."""
+    return generate_latest(metrics_registry).decode('utf-8')
+
+
 @pytest.fixture
 def metrics_registry():
     """Create a custom registry with all metrics initialized exactly as in backend_api.py."""
@@ -149,7 +154,7 @@ def test_all_target_metrics_present(metrics_registry):
     """Test that all expected metrics are present in the output."""
     _log_or_print("\n🧪 Testing: All target metrics are present...")
     
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     for metric in TARGET_METRICS:
         assert metric in metrics_output, f"Target metric '{metric}' not found in metrics output"
@@ -159,7 +164,7 @@ def test_all_target_metrics_present(metrics_registry):
 @pytest.mark.parametrize("help_line", EXPECTED_HELP_LINES)
 def test_help_lines_present(metrics_registry, help_line):
     """Test that each expected HELP line is present in the metrics output."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     assert help_line in metrics_output, f"Missing HELP line: {help_line}"
     _log_or_print(f"✅ Found HELP: {help_line.split()[2]}")
 
@@ -167,7 +172,7 @@ def test_help_lines_present(metrics_registry, help_line):
 @pytest.mark.parametrize("type_line", EXPECTED_TYPE_LINES)
 def test_type_lines_present(metrics_registry, type_line):
     """Test that each expected TYPE line is present in the metrics output."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     assert type_line in metrics_output, f"Missing TYPE line: {type_line}"
     _log_or_print(f"✅ Found TYPE: {type_line.split()[2]} -> {type_line.split()[3]}")
 
@@ -175,7 +180,7 @@ def test_type_lines_present(metrics_registry, type_line):
 @pytest.mark.parametrize("model_type", MODEL_TYPES)
 def test_model_precision_metrics(metrics_registry, model_type):
     """Test that precision metrics are present for each model type."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     precision_pattern = f'model_precision_at_10{{model_type="{model_type}"}}'
     assert precision_pattern in metrics_output, f"Missing precision metric for {model_type}"
@@ -185,7 +190,7 @@ def test_model_precision_metrics(metrics_registry, model_type):
 @pytest.mark.parametrize("model_type", MODEL_TYPES)
 def test_model_map_metrics(metrics_registry, model_type):
     """Test that MAP metrics are present for each model type."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     map_pattern = f'model_map_at_10{{model_type="{model_type}"}}'
     assert map_pattern in metrics_output, f"Missing MAP metric for {model_type}"
@@ -195,7 +200,7 @@ def test_model_map_metrics(metrics_registry, model_type):
 @pytest.mark.parametrize("model_type", MODEL_TYPES)
 def test_model_training_counters(metrics_registry, model_type):
     """Test that training counters are present for each model type."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     training_success_pattern = f'models_trained_total{{model_type="{model_type}",status="success"}}'
     training_failed_pattern = f'models_trained_total{{model_type="{model_type}",status="failed"}}'
@@ -208,7 +213,7 @@ def test_model_training_counters(metrics_registry, model_type):
 @pytest.mark.parametrize("model_type", MODEL_TYPES)
 def test_model_evaluation_histograms(metrics_registry, model_type):
     """Test that evaluation duration histograms are present for each model type."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     histogram_pattern = f'model_evaluation_duration_seconds_bucket{{le="1.0",model_type="{model_type}"}}'
     assert histogram_pattern in metrics_output, f"Missing evaluation histogram for {model_type}"
@@ -219,7 +224,7 @@ def test_model_evaluation_histograms(metrics_registry, model_type):
                          [(m, d, mt) for m in MODEL_TYPES for d in DRIFT_PERIODS for mt in METRIC_TYPES])
 def test_drift_detection_metrics(metrics_registry, model_type, drift_period, metric_type):
     """Test that drift detection metrics are present for all combinations."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     drift_pattern = (
         f'model_performance_drift{{drift_period="{drift_period}",'
@@ -231,7 +236,7 @@ def test_drift_detection_metrics(metrics_registry, model_type, drift_period, met
 
 def test_precision_values_in_range(metrics_registry):
     """Test that precision values are in reasonable range (0.1-0.2)."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     precision_values = re.findall(r'model_precision_at_10\{[^}]+\} ([\d.]+)', metrics_output)
     for value in precision_values:
@@ -242,7 +247,7 @@ def test_precision_values_in_range(metrics_registry):
 
 def test_map_values_in_range(metrics_registry):
     """Test that MAP values are in reasonable range (0.1-0.15)."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     map_values = re.findall(r'model_map_at_10\{[^}]+\} ([\d.]+)', metrics_output)
     for value in map_values:
@@ -253,7 +258,7 @@ def test_map_values_in_range(metrics_registry):
 
 def test_counter_values_non_negative(metrics_registry):
     """Test that counter values are non-negative."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     counter_values = re.findall(r'models_trained_total\{[^}]+\} ([\d.]+)', metrics_output)
     for value in counter_values:
@@ -265,7 +270,7 @@ def test_counter_values_non_negative(metrics_registry):
 def test_metrics_output_display(metrics_registry):
     """Display the metrics output for debugging (when verbose mode is enabled)."""
     if VERBOSE:
-        metrics_output = generate_latest(metrics_registry).decode('utf-8')
+        metrics_output = _get_metrics_output(metrics_registry)
         lines = metrics_output.split('\n')
         
         _log_or_print("📈 Generated Metrics Output:\n" + "=" * 50)
@@ -277,7 +282,7 @@ def test_metrics_output_display(metrics_registry):
 
 def test_summary_display(metrics_registry):
     """Validate and display test summary information."""
-    metrics_output = generate_latest(metrics_registry).decode('utf-8')
+    metrics_output = _get_metrics_output(metrics_registry)
     
     # Expected metrics and their help descriptions
     expected_metrics_help = {
