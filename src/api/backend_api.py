@@ -16,12 +16,10 @@ from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
 from prometheus_client import Counter, Histogram, Gauge, REGISTRY
 
-# Add the parent directory to the path for absolute imports
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from models import train_svd, recommend_svd
-from models import train_tfidf, recommend_tfidf
-from models import train_hybrid, recommend_hybrid
+# Import models directly as part of the package structure
+from src.models import train_svd, recommend_svd
+from src.models import train_tfidf, recommend_tfidf
+from src.models import train_hybrid, recommend_hybrid
 
 # --- Direct Metric Access Configuration ---
 # Using direct metric access instead of brittle regex parsing for better reliability
