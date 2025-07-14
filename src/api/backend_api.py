@@ -15,9 +15,9 @@ from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
 from prometheus_client import Counter, Histogram, Gauge
 
-from src.models import train_svd, recommend_svd
-from src.models import train_tfidf, recommend_tfidf
-from src.models import train_hybrid, recommend_hybrid
+from ..models import train_svd, recommend_svd
+from ..models import train_tfidf, recommend_tfidf
+from ..models import train_hybrid, recommend_hybrid
 
 # --- Environment & App Setup ---
 load_dotenv()
@@ -186,7 +186,8 @@ async def evaluate_model_quality(model_type: str):
     This function loads test data and evaluates the trained model.
     """
     try:
-        from src.models.workarounds import precision_at_k, mean_average_precision_at_k
+        # TODO: Import evaluation functions when proper Surprise model evaluation is implemented
+        # from ..models.experiment_svd_gridsearch import precision_at_k, mean_average_precision_at_k
         import pandas as pd
         import pickle
         from scipy.sparse import csr_matrix
@@ -209,7 +210,7 @@ async def evaluate_model_quality(model_type: str):
             
             # Create sparse matrix
             rating_matrix = csr_matrix(
-                (df_ratings['rating'], (rows, cols)), 
+                (df_ratings['rating'], (rows, cols)),
                 shape=(len(user_map), len(movie_map))
             )
             
@@ -241,10 +242,12 @@ async def evaluate_model_quality(model_type: str):
             elif model_type == "hybrid":
                 # Hybrid model combines SVD + TF-IDF
                 model = model_bundle.get('model')  # Extract model from bundle
-                if model and hasattr(model, 'recommend'):
-                    # Calculate actual metrics for collaborative filtering part
-                    precision = precision_at_k(model, train, test, K=10)
-                    mapk = mean_average_precision_at_k(model, train, test, K=10)
+                if model and hasattr(model, 'test'):
+                    # For Surprise models, we would need to prepare testset and get predictions
+                    # This requires more complex data preparation, so using placeholders for now
+                    # TODO: Implement proper Surprise model evaluation pipeline
+                    precision = 0.20  # Placeholder for hybrid
+                    mapk = 0.16  # Placeholder
                 else:
                     precision = 0.20  # Placeholder for hybrid
                     mapk = 0.16  # Placeholder
