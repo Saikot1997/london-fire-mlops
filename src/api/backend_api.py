@@ -11,13 +11,17 @@ import jwt
 import os
 import time
 import threading
+import sys
 from contextlib import asynccontextmanager
 from prometheus_fastapi_instrumentator import Instrumentator
 from prometheus_client import Counter, Histogram, Gauge, REGISTRY
 
-from ..models import train_svd, recommend_svd
-from ..models import train_tfidf, recommend_tfidf
-from ..models import train_hybrid, recommend_hybrid
+# Add the parent directory to the path for absolute imports
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from models import train_svd, recommend_svd
+from models import train_tfidf, recommend_tfidf
+from models import train_hybrid, recommend_hybrid
 
 # --- Direct Metric Access Configuration ---
 # Using direct metric access instead of brittle regex parsing for better reliability
@@ -160,10 +164,6 @@ def initialize_model_metrics():
         model_training_total.labels(model_type=model_type, status="failed").inc(0)
         # Initialize histogram by recording a zero value
         model_evaluation_duration_seconds.labels(model_type=model_type).observe(0)
-
-# Initialize metrics on startup
-initialize_model_metrics()
-
 
 
 # --- Models ---
