@@ -6,9 +6,9 @@ and will appear in the /metrics endpoint with proper HELP and TYPE information.
 
 import sys
 import os
-sys.path.append('src/api')
-
 from prometheus_client import Counter, Histogram, Gauge, generate_latest, CollectorRegistry
+
+sys.path.append('src/api')
 
 
 def test_model_metrics():
@@ -59,8 +59,11 @@ def test_model_metrics():
     print("📊 Initializing metrics for all model types...")
     for model_type in ["svd", "tfidf", "hybrid"]:
         # Set example precision values
-        model_precision_at_10.labels(model_type=model_type).set(0.15 + (0.02 if model_type == "hybrid" else 0.01 if model_type == "tfidf" else 0))
-        model_map_at_10.labels(model_type=model_type).set(0.12 + (0.02 if model_type == "hybrid" else 0.01 if model_type == "tfidf" else 0))
+        precision_value = 0.15 + (0.02 if model_type == "hybrid" else 0.01 if model_type == "tfidf" else 0)
+        model_precision_at_10.labels(model_type=model_type).set(precision_value)
+        
+        map_value = 0.12 + (0.02 if model_type == "hybrid" else 0.01 if model_type == "tfidf" else 0)
+        model_map_at_10.labels(model_type=model_type).set(map_value)
         
         # Initialize counters
         model_training_total.labels(model_type=model_type, status="success").inc(0)
@@ -75,8 +78,8 @@ def test_model_metrics():
                 # Set example drift values (small values indicate stable performance)
                 drift_value = 0.001 if drift_period == "daily" else 0.005
                 model_performance_drift.labels(
-                    model_type=model_type, 
-                    drift_period=drift_period, 
+                    model_type=model_type,
+                    drift_period=drift_period,
                     metric_type=metric_type
                 ).set(drift_value)
         
@@ -87,23 +90,32 @@ def test_model_metrics():
     
     # Extract and display our metrics
     lines = metrics_output.split('\n')
-    target_metrics = ['model_precision_at_10', 'model_map_at_10', 'model_training_total', 'model_evaluation_duration_seconds', 'model_performance_drift']
+    target_metrics = [
+        'model_precision_at_10', 'model_map_at_10', 'model_training_total',
+        'model_evaluation_duration_seconds', 'model_performance_drift'
+    ]
     
-    print("📈 Generated Metrics Output:\n" + "="*50)
+    print("📈 Generated Metrics Output:\n" + "=" * 50)
     
     for line in lines:
         if any(metric in line for metric in target_metrics):
             print(line)
     
-    print("="*50)
+    print("=" * 50)
     
     # Assertions to verify all expected metrics are present and correctly formatted
     print("\n🔍 Validating metrics with assertions...")
     
+    # Test 0: Verify all target metrics are present in the output
+    print("\n📋 Checking all target metrics are present...")
+    for metric in target_metrics:
+        assert metric in metrics_output, f"Target metric '{metric}' not found in metrics output"
+        print(f"✅ Found target metric: {metric}")
+    
     # Test 1: Verify HELP and TYPE lines for each metric
     expected_help_lines = [
         "# HELP model_precision_at_10 Model Precision@10 metric for recommendation quality",
-        "# HELP model_map_at_10 Model Mean Average Precision@10 metric for recommendation quality", 
+        "# HELP model_map_at_10 Model Mean Average Precision@10 metric for recommendation quality",
         "# HELP model_training_total Total number of model training operations completed",
         "# HELP model_evaluation_duration_seconds Time spent evaluating model performance metrics",
         "# HELP model_performance_drift Model performance drift detection metric tracking changes over time"
@@ -112,7 +124,7 @@ def test_model_metrics():
     expected_type_lines = [
         "# TYPE model_precision_at_10 gauge",
         "# TYPE model_map_at_10 gauge",
-        "# TYPE model_training_total counter", 
+        "# TYPE model_training_total counter",
         "# TYPE model_evaluation_duration_seconds histogram",
         "# TYPE model_performance_drift gauge"
     ]
@@ -158,8 +170,12 @@ def test_model_metrics():
     for model_type in model_types:
         for drift_period in drift_periods:
             for metric_type_drift in metric_types_drift:
-                drift_pattern = f'model_performance_drift{{drift_period="{drift_period}",metric_type="{metric_type_drift}",model_type="{model_type}"}}'
-                assert drift_pattern in metrics_output, f"Missing drift metric for {model_type}/{drift_period}/{metric_type_drift}"
+                drift_pattern = (
+                    f'model_performance_drift{{drift_period="{drift_period}",'
+                    f'metric_type="{metric_type_drift}",model_type="{model_type}"}}'
+                )
+                assert drift_pattern in metrics_output, (
+                    f"Missing drift metric for {model_type}/{drift_period}/{metric_type_drift}")
         print(f"✅ Found all drift metrics for {model_type}")
     
     # Test 4: Verify metric values are reasonable
