@@ -30,6 +30,10 @@ from models import train_hybrid, recommend_hybrid
 # Define supported model types to avoid duplication and ensure consistency
 MODEL_TYPES = ["svd", "tfidf", "hybrid"]
 
+# Define constants for drift detection metrics
+DRIFT_PERIODS = ["daily", "weekly"]
+METRIC_TYPES = ["precision_at_10", "map_at_10"]
+
 # --- Environment & App Setup ---
 load_dotenv()
 
@@ -133,8 +137,8 @@ model_map_at_10 = Gauge(
     ['model_type']
 )
 
-model_training_total = Counter(
-    'model_training_total',
+models_trained_total = Counter(
+    'models_trained_total',
     'Total number of model training operations completed',
     ['model_type', 'status']
 )
@@ -144,6 +148,12 @@ model_evaluation_duration_seconds = Histogram(
     'Time spent evaluating model performance metrics',
     ['model_type'],
     buckets=[0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0]
+)
+
+model_performance_drift = Gauge(
+    'model_performance_drift',
+    'Model performance drift detection metric tracking changes over time',
+    ['model_type', 'drift_period', 'metric_type']
 )
 
 # Add training locks - one per model type
@@ -160,10 +170,19 @@ def initialize_model_metrics():
     for model_type in MODEL_TYPES:
         model_precision_at_10.labels(model_type=model_type).set(0.0)
         model_map_at_10.labels(model_type=model_type).set(0.0)
-        model_training_total.labels(model_type=model_type, status="success").inc(0)
-        model_training_total.labels(model_type=model_type, status="failed").inc(0)
+        models_trained_total.labels(model_type=model_type, status="success").inc(0)
+        models_trained_total.labels(model_type=model_type, status="failed").inc(0)
         # Initialize histogram by recording a zero value
         model_evaluation_duration_seconds.labels(model_type=model_type).observe(0)
+        
+        # Initialize drift detection metrics
+        for drift_period in DRIFT_PERIODS:
+            for metric_type in METRIC_TYPES:
+                model_performance_drift.labels(
+                    model_type=model_type,
+                    drift_period=drift_period,
+                    metric_type=metric_type
+                ).set(0.0)
 
 
 # --- Models ---
@@ -394,14 +413,14 @@ async def svd_trigger_training():
             train_svd.train_svd()
         
         # Update training counter
-        model_training_total.labels(model_type="svd", status="success").inc()
+        models_trained_total.labels(model_type="svd", status="success").inc()
         
         # Evaluate model quality and update metrics
         await evaluate_model_quality("svd")
         
         return {"status": "retrained", "message": "SVD model trained and evaluated successfully"}
     except Exception as e:
-        model_training_total.labels(model_type="svd", status="failed").inc()
+        models_trained_total.labels(model_type="svd", status="failed").inc()
         raise HTTPException(status_code=500, detail=f"Training failed: {str(e)}")
     finally:
         training_locks["svd"].release()
@@ -430,14 +449,14 @@ async def tfidf_trigger_training():
             train_tfidf.train_tfidf()
         
         # Update training counter
-        model_training_total.labels(model_type="tfidf", status="success").inc()
+        models_trained_total.labels(model_type="tfidf", status="success").inc()
         
         # Evaluate model quality and update metrics
         await evaluate_model_quality("tfidf")
         
         return {"status": "retrained", "message": "TF-IDF model trained and evaluated successfully"}
     except Exception as e:
-        model_training_total.labels(model_type="tfidf", status="failed").inc()
+        models_trained_total.labels(model_type="tfidf", status="failed").inc()
         raise HTTPException(status_code=500, detail=f"Training failed: {str(e)}")
     finally:
         training_locks["tfidf"].release()
@@ -466,14 +485,14 @@ async def hybrid_trigger_training():
             train_hybrid.train_hybrid()
         
         # Update training counter
-        model_training_total.labels(model_type="hybrid", status="success").inc()
+        models_trained_total.labels(model_type="hybrid", status="success").inc()
         
         # Evaluate model quality and update metrics
         await evaluate_model_quality("hybrid")
         
         return {"status": "retrained", "message": "Hybrid model trained and evaluated successfully"}
     except Exception as e:
-        model_training_total.labels(model_type="hybrid", status="failed").inc()
+        models_trained_total.labels(model_type="hybrid", status="failed").inc()
         raise HTTPException(status_code=500, detail=f"Training failed: {str(e)}")
     finally:
         training_locks["hybrid"].release()

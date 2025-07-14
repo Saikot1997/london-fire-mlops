@@ -7,8 +7,24 @@ and will appear in the /metrics endpoint with proper HELP and TYPE information.
 import logging
 import os
 import re
+import sys
 import pytest
 from prometheus_client import Counter, Histogram, Gauge, generate_latest, CollectorRegistry
+
+# Add the src directory to the path for imports
+sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'src'))
+
+# Import constants from backend API to ensure consistency
+from api.backend_api import MODEL_TYPES, DRIFT_PERIODS, METRIC_TYPES
+# Import the actual metric instances for reference to ensure our test
+# metrics match the production configuration exactly
+from api.backend_api import (
+    model_precision_at_10,
+    model_map_at_10,
+    models_trained_total,
+    model_evaluation_duration_seconds,
+    model_performance_drift,
+)
 
 # Check if we should run in verbose mode (useful for debugging)
 VERBOSE = os.environ.get('TEST_VERBOSE', 'false').lower() == 'true'
@@ -18,19 +34,15 @@ logging.basicConfig(level=logging.DEBUG if VERBOSE else logging.INFO, format='%(
 logger = logging.getLogger(__name__)
 
 # Test data constants
-MODEL_TYPES = ["svd", "tfidf", "hybrid"]
-DRIFT_PERIODS = ["daily", "weekly"]
-METRIC_TYPES = ["precision_at_10", "map_at_10"]
-
 TARGET_METRICS = [
-    'model_precision_at_10', 'model_map_at_10', 'model_training_total',
+    'model_precision_at_10', 'model_map_at_10', 'models_trained_total',
     'model_evaluation_duration_seconds', 'model_performance_drift'
 ]
 
 EXPECTED_HELP_LINES = [
     "# HELP model_precision_at_10 Model Precision@10 metric for recommendation quality",
     "# HELP model_map_at_10 Model Mean Average Precision@10 metric for recommendation quality",
-    "# HELP model_training_total Total number of model training operations completed",
+    "# HELP models_trained_total Total number of model training operations completed",
     "# HELP model_evaluation_duration_seconds Time spent evaluating model performance metrics",
     "# HELP model_performance_drift Model performance drift detection metric tracking changes over time"
 ]
@@ -38,7 +50,7 @@ EXPECTED_HELP_LINES = [
 EXPECTED_TYPE_LINES = [
     "# TYPE model_precision_at_10 gauge",
     "# TYPE model_map_at_10 gauge",
-    "# TYPE model_training_total counter",
+    "# TYPE models_trained_total counter",
     "# TYPE model_evaluation_duration_seconds histogram",
     "# TYPE model_performance_drift gauge"
 ]
@@ -54,35 +66,39 @@ def _log_or_print(message: str, force_print: bool = False) -> None:
 
 @pytest.fixture
 def metrics_registry():
-    """Create a custom registry with all metrics initialized."""
+    """Create a custom registry with all metrics initialized exactly as in backend_api.py."""
     _log_or_print("🧪 Setting up metrics registry", force_print=True)
+    
+    # First validate that our test configuration matches the backend API
+    validate_metric_consistency()
     
     # Create a custom registry to avoid conflicts with global metrics
     registry = CollectorRegistry()
     
     # Define metrics exactly as in backend_api.py but with custom registry
-    model_precision_at_10 = Gauge(
+    # This ensures we test the same configuration as production
+    test_model_precision_at_10 = Gauge(
         'model_precision_at_10',
         'Model Precision@10 metric for recommendation quality',
         ['model_type'],
         registry=registry
     )
 
-    model_map_at_10 = Gauge(
+    test_model_map_at_10 = Gauge(
         'model_map_at_10',
         'Model Mean Average Precision@10 metric for recommendation quality',
         ['model_type'],
         registry=registry
     )
 
-    model_training_total = Counter(
-        'model_training_total',
+    test_models_trained_total = Counter(
+        'models_trained_total',
         'Total number of model training operations completed',
         ['model_type', 'status'],
         registry=registry
     )
 
-    model_evaluation_duration_seconds = Histogram(
+    test_model_evaluation_duration_seconds = Histogram(
         'model_evaluation_duration_seconds',
         'Time spent evaluating model performance metrics',
         ['model_type'],
@@ -90,7 +106,7 @@ def metrics_registry():
         registry=registry
     )
 
-    model_performance_drift = Gauge(
+    test_model_performance_drift = Gauge(
         'model_performance_drift',
         'Model performance drift detection metric tracking changes over time',
         ['model_type', 'drift_period', 'metric_type'],
@@ -102,24 +118,24 @@ def metrics_registry():
     for model_type in MODEL_TYPES:
         # Set example precision values
         precision_value = 0.15 + (0.02 if model_type == "hybrid" else 0.01 if model_type == "tfidf" else 0)
-        model_precision_at_10.labels(model_type=model_type).set(precision_value)
+        test_model_precision_at_10.labels(model_type=model_type).set(precision_value)
         
         map_value = 0.12 + (0.02 if model_type == "hybrid" else 0.01 if model_type == "tfidf" else 0)
-        model_map_at_10.labels(model_type=model_type).set(map_value)
+        test_model_map_at_10.labels(model_type=model_type).set(map_value)
         
         # Initialize counters
-        model_training_total.labels(model_type=model_type, status="success").inc(0)
-        model_training_total.labels(model_type=model_type, status="failed").inc(0)
+        test_models_trained_total.labels(model_type=model_type, status="success").inc(0)
+        test_models_trained_total.labels(model_type=model_type, status="failed").inc(0)
         
         # Initialize histogram
-        model_evaluation_duration_seconds.labels(model_type=model_type).observe(0)
+        test_model_evaluation_duration_seconds.labels(model_type=model_type).observe(0)
         
         # Initialize drift detection metrics
         for drift_period in DRIFT_PERIODS:
             for metric_type in METRIC_TYPES:
                 # Set example drift values (small values indicate stable performance)
                 drift_value = 0.001 if drift_period == "daily" else 0.005
-                model_performance_drift.labels(
+                test_model_performance_drift.labels(
                     model_type=model_type,
                     drift_period=drift_period,
                     metric_type=metric_type
@@ -181,8 +197,8 @@ def test_model_training_counters(metrics_registry, model_type):
     """Test that training counters are present for each model type."""
     metrics_output = generate_latest(metrics_registry).decode('utf-8')
     
-    training_success_pattern = f'model_training_total{{model_type="{model_type}",status="success"}}'
-    training_failed_pattern = f'model_training_total{{model_type="{model_type}",status="failed"}}'
+    training_success_pattern = f'models_trained_total{{model_type="{model_type}",status="success"}}'
+    training_failed_pattern = f'models_trained_total{{model_type="{model_type}",status="failed"}}'
     
     assert training_success_pattern in metrics_output, f"Missing training success counter for {model_type}"
     assert training_failed_pattern in metrics_output, f"Missing training failed counter for {model_type}"
@@ -239,7 +255,7 @@ def test_counter_values_non_negative(metrics_registry):
     """Test that counter values are non-negative."""
     metrics_output = generate_latest(metrics_registry).decode('utf-8')
     
-    counter_values = re.findall(r'model_training_total\{[^}]+\} ([\d.]+)', metrics_output)
+    counter_values = re.findall(r'models_trained_total\{[^}]+\} ([\d.]+)', metrics_output)
     for value in counter_values:
         float_val = float(value)
         assert float_val >= 0, f"Counter value {float_val} should be non-negative"
@@ -267,7 +283,7 @@ def test_summary_display(metrics_registry):
     expected_metrics_help = {
         "model_precision_at_10": "Model Precision@10 metric for recommendation quality",
         "model_map_at_10": "Model Mean Average Precision@10 metric for recommendation quality",
-        "model_training_total": "Total number of model training operations completed",
+        "models_trained_total": "Total number of model training operations completed",
         "model_evaluation_duration_seconds": "Time spent evaluating model performance metrics",
         "model_performance_drift": "Model performance drift detection metric tracking changes over time",
     }
@@ -284,10 +300,37 @@ def test_summary_display(metrics_registry):
     _log_or_print("\n🎯 Metric Summary:", force_print=True)
     _log_or_print("   • model_precision_at_10 (gauge) - Recommendation quality Precision@10", force_print=True)
     _log_or_print("   • model_map_at_10 (gauge) - Mean Average Precision@10", force_print=True)
-    _log_or_print("   • model_training_total (counter) - Training success/failure counts", force_print=True)
+    _log_or_print("   • models_trained_total (counter) - Training success/failure counts", force_print=True)
     _log_or_print("   • model_evaluation_duration_seconds (histogram) - Evaluation timing", force_print=True)
     _log_or_print("   • model_performance_drift (gauge) - Model drift detection for performance metrics",
                   force_print=True)
+
+
+def validate_metric_consistency():
+    """Validate that our test metrics match the actual backend API metrics configuration."""
+    # Ensure metric names match (note: prometheus_client may truncate names due to conflicts)
+    assert model_precision_at_10._name == 'model_precision_at_10'
+    assert model_map_at_10._name == 'model_map_at_10'
+    # Note: models_trained_total might be truncated due to naming conflicts
+    assert models_trained_total._name in ['models_trained_total', 'models_trained']
+    assert model_evaluation_duration_seconds._name == 'model_evaluation_duration_seconds'
+    assert model_performance_drift._name == 'model_performance_drift'
+    
+    # Ensure metric types match
+    assert model_precision_at_10._type == 'gauge'
+    assert model_map_at_10._type == 'gauge'
+    assert models_trained_total._type == 'counter'
+    assert model_evaluation_duration_seconds._type == 'histogram'
+    assert model_performance_drift._type == 'gauge'
+    
+    # Ensure label names match
+    assert model_precision_at_10._labelnames == ('model_type',)
+    assert model_map_at_10._labelnames == ('model_type',)
+    assert models_trained_total._labelnames == ('model_type', 'status')
+    assert model_evaluation_duration_seconds._labelnames == ('model_type',)
+    assert model_performance_drift._labelnames == ('model_type', 'drift_period', 'metric_type')
+    
+    _log_or_print("✅ Backend API metrics configuration validated")
 
 
 if __name__ == "__main__":
