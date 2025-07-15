@@ -90,42 +90,13 @@ The **PostgreSQL** database follows a normalized schema designed for efficient m
 
 ### Core Tables
 
-#### **movies**
-- **movieId** (SERIAL, PRIMARY KEY): Unique movie identifier
-- **title** (TEXT, NOT NULL): Movie title
-- **year** (INT): Release year
-
-#### **users**
-- **userId** (SERIAL, PRIMARY KEY): Auto-incrementing user identifier
-- **username** (TEXT): User login name
-- **password** (TEXT): Hashed password for authentication
-
-#### **ratings**
-- **userId** (INT, NOT NULL): User who rated the movie
-- **movieId** (INT, NOT NULL): Movie being rated
-- **rating** (REAL, NOT NULL): Rating value (0.5-5.0 scale)
-- **timestamp** (BIGINT): Unix timestamp of rating
-- **PRIMARY KEY**: Composite key (userId, movieId)
-
-#### **genres**
-- **genreId** (SERIAL, PRIMARY KEY): Auto-incrementing genre identifier
-- **name** (TEXT, UNIQUE, NOT NULL): Genre name (e.g., "Action", "Comedy")
-
-#### **movieGenres** (Junction Table)
-- **movieId** (INT, NOT NULL): Reference to movie
-- **genreId** (INT, NOT NULL): Reference to genre
-- **PRIMARY KEY**: Composite key (movieId, genreId)
-
-#### **tags**
-- **userId** (INT): User who created the tag
-- **movieId** (INT, NOT NULL): Movie being tagged
-- **tag** (TEXT, NOT NULL): Tag content
-- **timestamp** (BIGINT): Unix timestamp of tag creation
-
-#### **links**
-- **movieId** (INT, PRIMARY KEY): Reference to movie
-- **imdbId** (TEXT): IMDb movie identifier
-- **tmdbId** (INT): The Movie Database (TMDB) identifier
+- **movies**: Movie metadata (ID, title, year).
+- **users**: User accounts with login and hashed password.
+- **ratings**: User ratings for movies (0.5–5.0).
+- **genres**: List of unique genre names.
+- **movieGenres**: Links movies to their genres (many-to-many).
+- **tags**: User-assigned tags for movies.
+- **links**: External IDs linking movies to IMDb and TMDB.
 
 ### Key Relationships
 
