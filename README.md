@@ -17,11 +17,6 @@
 ![MLflow](https://img.shields.io/badge/MLflow-0194E2?style=flat&logo=mlflow&logoColor=white)
 ![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
 ![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
-![Alertmanager](https://img.shields.io/badge/Alertmanager-E6522C?style=flat&logo=prometheus&logoColor=white)
-![pgAdmin](https://img.shields.io/badge/pgAdmin-316192?style=flat&logo=postgresql&logoColor=white)
-![cAdvisor](https://img.shields.io/badge/cAdvisor-1F77B4?style=flat&logo=google&logoColor=white)
-![Node Exporter](https://img.shields.io/badge/Node%20Exporter-E6522C?style=flat&logo=prometheus&logoColor=white)
-![Postgres Exporter](https://img.shields.io/badge/Postgres%20Exporter-E6522C?style=flat&logo=prometheus&logoColor=white)
 
 <!-- Deployment -->
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=flat&logo=docker&logoColor=white)
@@ -223,9 +218,8 @@ docker-compose up -d
 **Development services accessible at:**
 - **Frontend**: http://localhost:8501
 - **API Documentation**: http://localhost:8000/docs
-- **Prometheus Metrics**: http://localhost:8000/metrics
 - **MLflow**: http://localhost:8085
-- **Grafana**: http://localhost:3000 (admin/admin)
+- **Grafana**: http://localhost:3000
 - **Prometheus**: http://localhost:9090
 - **Alertmanager**: http://localhost:9093
 - **pgAdmin**: http://localhost:5050
@@ -246,9 +240,7 @@ docker-compose -f docker-compose.yml up -d
 **Production services accessible at:**
 - **Frontend**: http://localhost:8501
 - **API Documentation**: http://localhost:8000/docs
-- **Prometheus Metrics**: http://localhost:8000/metrics
-- **Grafana**: http://localhost:3000 (admin/admin)
-- **pgAdmin**: http://localhost:5050
+- **Grafana**: http://localhost:3000
 
 *Note: In production mode, internal services (MLflow, Prometheus, database, etc.) are not exposed to localhost for security reasons but are accessible within the Docker network.*
 
@@ -463,38 +455,22 @@ Comprehensive alerting rules configured in Prometheus with Alertmanager:
 
 All alerts are automatically routed to Alertmanager for notification management.
 
-## :sparkles: Recent Enhancements (dh-dev branch)
-
-### Advanced ML Model Monitoring
-- **Model Quality Metrics**: Added comprehensive tracking of Precision@10 and MAP@10 for all recommendation models
-- **Performance Drift Detection**: Automated detection of model performance degradation over time
-- **Training Lock Management**: Thread-safe model training with concurrent request protection
-- **Model Evaluation Pipeline**: Automated model quality assessment after each training cycle
-
-### Enhanced Monitoring & Alerting
-- **Comprehensive Prometheus Integration**: 30+ custom metrics covering ML models, API performance, and system health
-- **Advanced Alerting Rules**: 20+ alert rules for proactive monitoring of model performance, system health, and service availability
-- **ML-Specific Alerts**: Purpose-built alerts for model performance degradation, training failures, and accuracy drift
-- **Grafana Dashboard Suite**: 5 pre-configured dashboards for different monitoring aspects
-
-### API Improvements
-- **FastAPI Lifespan Management**: Modernized from deprecated `@app.on_event` to lifespan context managers
-- **Enhanced Error Handling**: Improved error tracking and metrics collection for all endpoints
-- **Model Quality Endpoints**: New REST APIs for manual model evaluation and metrics retrieval
-- **Prometheus Instrumentator**: Comprehensive API instrumentation with request tracking and performance metrics
-
-### Infrastructure Enhancements
-- **Docker Compose Override**: Development-friendly configuration with exposed ports for debugging
-- **Container Monitoring**: Integrated cAdvisor and node-exporter for container and system monitoring
-- **Alertmanager Integration**: Complete alerting pipeline with notification routing
-- **Service Discovery**: Enhanced Prometheus configuration with automatic service discovery
-
-### Testing & Validation
-- **Metrics Testing Framework**: Automated testing of Prometheus metrics configuration
-- **Load Testing Improvements**: Enhanced load testing scripts with better monitoring integration
-- **Database Testing**: Improved test isolation with dedicated database setup/teardown procedures
-
 ## :test_tube: Testing
+
+### Unit Tests
+```bash
+# Run all tests
+pytest
+
+# Run specific test categories
+pytest tests/test_app.py                    # Frontend tests
+pytest tests/test_auth.py                   # Authentication tests
+pytest tests/test_backend_metrics.py
+pytest tests/test_download_raw_data.py 
+pytest tests/test_make_dataset.py           # Database tests
+pytest tests/test_model_api.py              # Model API tests
+pytest tests/test_movie_api.py
+```
 
 ### Load Testing
 Use the included load testing script with enhanced monitoring:
@@ -505,35 +481,6 @@ python scripts/fire_requests.py --rate 10 --duration 60
 
 # Advanced load test with different patterns
 python scripts/fire_requests.py --rate 20 --duration 120 --endpoint-pattern "random"
-```
-
-### Unit Tests
-```bash
-# Run all tests
-pytest tests/
-
-# Run specific test categories
-pytest tests/test_auth.py           # Authentication tests
-pytest tests/test_model_api.py      # Model API tests
-pytest tests/test_app.py           # Frontend tests
-```
-
-### Monitoring & Metrics Tests
-```bash
-# Test Prometheus metrics configuration
-python tests/test_backend_metrics.py
-
-# Validate all model quality metrics are properly configured
-python -c "from tests.test_backend_metrics import test_model_metrics; test_model_metrics()"
-```
-
-### Database Tests
-```bash
-# Test database operations
-pytest tests/test_make_dataset.py
-
-# Test database initialization and cleanup
-python src/data/init_database.py --test-mode
 ```
 
 ## :repeat: Data Pipeline
