@@ -51,3 +51,17 @@ Project Organization
 --------
 
 <p><small>Project based on the <a target="_blank" href="https://drivendata.github.io/cookiecutter-data-science/">cookiecutter data science project template</a>. #cookiecutterdatascience</small></p>
+
+
+To run the first make_dataset.py script
+- Your data/ raw directory must contain current files:
+  - data/raw/LFB Incident data from 2018 onwards.csv
+  - data/raw/LFB Mobilisation data from 2021 - 2024.csv
+  - data/raw/LFB Mobilisation data from 2025.csv
+  - data/raw/Metadata.xlsx
+
+
+available here:
+https://data.london.gov.uk/dataset/london-fire-brigade-mobilisation-records/
+https://data.london.gov.uk/dataset/london-fire-brigade-incident-records/
+
