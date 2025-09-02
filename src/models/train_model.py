@@ -35,7 +35,8 @@ def main(START_YEAR, TARGET):
     'random_state': 42,             # Reproducibility (default: None)
     'n_jobs': -1                    # Use all CPU cores (default: 0)
     }
-
+    X_train = X_train.drop(columns=['DateOfCall_dt'])
+    X_test = X_test.drop(columns=['DateOfCall_dt'])
     # Create LightGBM datasets
     train_data = lgb.Dataset(X_train, label=y_train)
     valid_data = lgb.Dataset(X_test, label=y_test, reference=train_data)

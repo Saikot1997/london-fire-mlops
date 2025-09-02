@@ -59,7 +59,9 @@ To run the first make_dataset.py script
   - data/raw/LFB Mobilisation data from 2021 - 2024.csv
   - data/raw/LFB Mobilisation data from 2025.csv
   - data/raw/Metadata.xlsx
-
+  - data/raw/stations_complete.json *
+  - data/raw/postcodes_complete.json *
+  - data/processed/incident_coords_dists_mid.csv *
 
 available here:
 https://data.london.gov.uk/dataset/london-fire-brigade-mobilisation-records/

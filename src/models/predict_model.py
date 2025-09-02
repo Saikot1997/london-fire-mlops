@@ -16,9 +16,11 @@ def main(START_YEAR, TARGET):
     # Load test data based on target
     if TARGET == 'AttendanceTimeSeconds':
         X_test = pd.read_csv(processed_data_path + f'X_test_{START_YEAR}_ATS.csv', index_col=False)
+        X_test.drop(columns=['DateOfCall_dt'], inplace=True, errors='ignore')
         model_path = f"models/{model_name}"
     elif TARGET == 'TravelTimeSeconds':
         X_test = pd.read_csv(processed_data_path + f'X_test_{START_YEAR}_TTS.csv', index_col=False)
+        X_test.drop(columns=['DateOfCall_dt'], inplace=True, errors='ignore')
         model_path = f"models/{model_name}"
     else:
         raise ValueError("TARGET must be either 'AttendanceTimeSeconds' or 'TravelTimeSeconds'")

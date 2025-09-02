@@ -1,7 +1,11 @@
+import json
 import pandas as pd
 import numpy as np
 import holidays
-
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from src.data.geo_calculations import get_distance_estimates
 
 START_YEAR = 2023
 
@@ -11,6 +15,7 @@ def main(START_YEAR):
     
     data_path = "data/raw/"
     processed_data_path = "data/processed/"
+    data_misc = 'data/misc/'
 
     ## Load mobilization data:
     mob1 = pd.read_csv(data_path + 'LFB Mobilisation data from 2021 - 2024.csv',
@@ -56,6 +61,12 @@ def main(START_YEAR):
     # combine all of the data but only keep rows with common characteristics -> inner
     df = pd.merge(mob_first_pump, incident, on=['IncidentNumber', 'CalYear', 'HourOfCall'], how='inner')
 
+    stations = json.load(open(data_misc + 'stations_complete.json', 'r'))['LFB_STATIONS'] 
+    postcodes = json.load(open(data_misc + 'postcodes_complete.json', 'r'))
+    sample_df = pd.read_csv(data_misc + 'incident_coords_dists_mid.csv') # or mid
+
+    df=get_distance_estimates(df, stations, postcodes, sample_df)
+
     #-----FEATURE ENGINEERING------
     ## considering data only from incl. 2021
     df = df[df['CalYear'] >= START_YEAR].reset_index(drop=True)
@@ -81,7 +92,7 @@ def main(START_YEAR):
     "FirstPumpArriving_AttendanceTime",
     "FirstPumpArriving_DeployedFromStation",
     "TurnoutTimeSeconds",
-    "TravelTimeSeconds",
+    #"TravelTimeSeconds",
     "AttendanceTimeSeconds"])
 
     # 3. Drop columns that are not useful for prediction (see list below)
@@ -91,7 +102,7 @@ def main(START_YEAR):
     "IncGeo_BoroughName",      # Borough name is categorical but very high cardinality + redundant if better geo features used
     "PumpCount",               # Number of pumps dispatched → outcome of mobilisation (leakage)
     "PumpMinutesRounded",      # Duration measure → derived from response (leakage)
-    "NumCalls",                # Number of calls made → post-incident info, not known before response
+    #"NumCalls",                # Number of calls made → post-incident info, not known before response
     "DelayCodeId",             # Reason for delay assigned after → leakage of target variable
     "FRS",                     # Fire & Rescue Service label, redundant (all rows = London)
     "Postcode_full",           # 46.545750% Missing values
@@ -125,8 +136,8 @@ def main(START_YEAR):
     #   (e.g., DeployedFromStation_Code, DeployedFromLocation, TravelTimeSeconds).
 
     df.drop(columns=["SpecialServiceType", "SecondPumpArriving_AttendanceTime",
-        "SecondPumpArriving_DeployedFromStation", "DelayCode_Description",
-          "IncidentStationGround"], inplace=True )  # drop original text columns after encoding
+        "SecondPumpArriving_DeployedFromStation", "DelayCode_Description"],inplace=True )#,"IncidentStationGround"], inplace=True ) 
+          # drop original text columns after encoding
 
     # Date time features
 
@@ -145,7 +156,7 @@ def main(START_YEAR):
     
     uk_holidays = holidays.UK(years=range(int(df["CalYear"].min()), int(df["CalYear"].max()) + 1))
     df["IsUKHoliday"] = df["DateOfCall_dt"].dt.date.apply(lambda x: 1 if x in uk_holidays else 0)
-    df = df.drop(columns=["DateOfCall_dt"])
+    #df = df.drop(columns=["DateOfCall_dt"])
 
     print(df.shape)
     df.dropna(axis=1, how='all', inplace=True)
@@ -190,9 +201,9 @@ def main(START_YEAR):
     print(f"Percentage: {matching_rows / total_rows * 100:.2f}%")
     df.drop(columns=["CheckTime", "TurnoutTimeSeconds"], inplace=True) # redundant now
 
-
-    is_sorted = df["CalYear"].is_monotonic_increasing
-    print(f"Is df2 sorted by CalYear (ascending)? {is_sorted}")
+    df.sort_values(by="DateOfCall_dt", inplace=True)
+    is_sorted = df["DateOfCall_dt"].is_monotonic_increasing
+    print(f"Is df sorted by DateOfCall_dt (ascending)? {is_sorted}")
 
     print(df.head(3))
     df.to_csv(processed_data_path + f'df_cleaned_from_{str(START_YEAR)}.csv', index=False)

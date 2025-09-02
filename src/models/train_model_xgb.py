@@ -24,6 +24,8 @@ def main(START_YEAR, TARGET):
     else:
         raise ValueError("TARGET must be either 'AttendanceTimeSeconds' or 'TravelTimeSeconds'")
     
+    X_train = X_train.drop(columns=['DateOfCall_dt'])
+    X_test = X_test.drop(columns=['DateOfCall_dt'])
     # Convert DataFrames to Series for target variables
     y_train = y_train.iloc[:, 0]
     y_test = y_test.iloc[:, 0]

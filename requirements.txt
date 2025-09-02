@@ -8,5 +8,7 @@ bentoml
 xgboost
 docker
 openpyxl>=3.1.5
-holidays-0.79
+holidays>=0.79
 matplotlib>=3.10.5
+statsmodels>=0.14.5
+patsy>=1.0.1
