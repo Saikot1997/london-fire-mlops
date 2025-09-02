@@ -72,8 +72,8 @@ def train_sarimax_model(X_train_ts, y_train_ts,  max_features=10):
     sarimax_model = SARIMAX(
         y_train_ts,
         exog=X_exog,
-        #order=(1, 0, 1),           # ARIMA order (p,d,q)
-        order=(2, 1, 2),
+        order=(1, 0, 1),           # ARIMA order (p,d,q)
+        #order=(2, 1, 2),
         seasonal_order=(1, 0, 1, 7), # Weekly pattern but no seasonal differencing
         trend='c',
         enforce_stationarity=False,
