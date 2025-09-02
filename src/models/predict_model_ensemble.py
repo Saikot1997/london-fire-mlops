@@ -1,4 +1,5 @@
 import os
+import sys
 #import lightgbm as lgb
 #import xgboost as xgb
 import numpy as np
@@ -43,10 +44,8 @@ def main(START_YEAR, TARGET):
         sarimax_model, sarimax_features = pickle.load(f)
         X_exog_test = X_test_ts[sarimax_features]
         sarimax_preds = sarimax_model.forecast(steps=len(X_test), exog=X_exog_test)
-        importance = sarimax_model.feature_importances_
-        feature_names = X_test.columns.tolist()
-        feature_importance = {feature_names[i]: float(importance[i]) for i in range(len(feature_names))}
-        sorted_features = dict(sorted(feature_importance.items(), key=lambda x: x[1], reverse=True))
+
+
         # Evaluate SARIMAX model
         sarimax_mae = mean_absolute_error(y_test_ts, sarimax_preds)
         sarimax_rmse = np.sqrt(mean_squared_error(y_test_ts, sarimax_preds))
@@ -67,9 +66,9 @@ def main(START_YEAR, TARGET):
 
         with open(scores_path, 'w') as f:
             json.dump(scores, f)
-            json.dump(sorted_features, f)
-        print(f"\nSARIMAX ensemble model scores saved to {scores_path}")
-
+        print(f"\nSARIMAX ensemble model scores saved to {scores_path}\n")
+        
+    X_test.drop(columns=['DateOfCall_dt'], inplace=True, errors='ignore')
     with open(model_path2, 'rb') as f:
         xgb_model = pickle.load(f)
         xgb_preds = xgb_model.predict(X_test)
@@ -99,7 +98,7 @@ def main(START_YEAR, TARGET):
             json.dump(scores, f)
             json.dump(sorted_features, f)
 
-        print(f"\nXGBoost ensemble model scores saved to {scores_path}")
+        print(f"XGBoost ensemble model scores saved to {scores_path}\n")
 
     with open("models/scores/ensemble_model.json", 'w') as f:
 
@@ -121,8 +120,8 @@ def main(START_YEAR, TARGET):
             }
         }
         print(scores)
-
-        pickle.dump(scores, f)
+        json.dump(scores, f)
+        print(f"\nEnsemble model scores saved to {scores_path}\n")
 
 if __name__ == "__main__":
     main(START_YEAR, TARGET)

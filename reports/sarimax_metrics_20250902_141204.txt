@@ -1,0 +1,27 @@
+SARIMAX Model Evaluation Report
+==================================================
+Generated: 2025-09-02 14:23:53
+
+PERFORMANCE METRICS:
+MAE (Mean Absolute Error): 92.09 seconds (1.53 minutes)
+RMSE (Root Mean Square Error): 126.28 seconds (2.10 minutes)
+R² (Coefficient of Determination): 0.1164
+
+RESIDUAL STATISTICS:
+Mean Residual: 2.18 seconds
+Residual Standard Deviation: 126.26 seconds
+Min Residual: -556.83 seconds
+Max Residual: 909.82 seconds
+
+MODEL CONFIGURATION:
+ARIMA Order: (1, 0, 1)
+Seasonal Order: (1, 0, 1, 7)
+Features Used: Index(['CalYear', 'MonthOfCall', 'DayOfCall', 'WeekdayOfCall', 'HourOfCall',
+       'NumStationsWithPumpsAttending', 'NumPumpsAttending', 'IsUKHoliday',
+       'RushHourFlag', 'haversine_dist_km'],
+      dtype='object')
+Number of Features: 10
+Test Set Size: 93339 samples
+
+MODEL INTERPRETATION:
+📊 Model explains less than 30% of variance - consider improvements
