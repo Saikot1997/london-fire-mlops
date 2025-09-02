@@ -1,0 +1,21 @@
+{
+  "SARIMAX Model Evaluation Metrics": {
+    "MAE": 92.08601457612997,
+    "RMSE": 126.27516653415712,
+    "R2": 0.11640744207830334
+  },
+  "evaluation_timestamp": "2025-09-02T14:39:59.833861",
+  "model_features": [
+    "CalYear",
+    "MonthOfCall",
+    "DayOfCall",
+    "WeekdayOfCall",
+    "HourOfCall",
+    "NumStationsWithPumpsAttending",
+    "NumPumpsAttending",
+    "IsUKHoliday",
+    "RushHourFlag",
+    "haversine_dist_km"
+  ],
+  "test_samples": 93339
+}

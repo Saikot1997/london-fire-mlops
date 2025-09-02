@@ -15,7 +15,7 @@ warnings.filterwarnings('ignore')
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.misc.helper_functions import prepare_time_series_data, train_sarimax_model
 
-START_YEAR = 2023
+START_YEAR = 2021
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
 TARGET = target_columns[0]
 processed_data_path = "data/processed/"
