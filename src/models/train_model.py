@@ -67,9 +67,10 @@ def main(START_YEAR, TARGET):
     print(f"R2: {r2}")
 
     # Save model
-    model_path = f"models/lgbm_model_{TARGET}.txt"
+    model_path = f"models/lgbm_model_{''.join([char for char in TARGET if char.isupper()])}.txt"
     model1.save_model(model_path)
     print(f"\nModel saved to {model_path}")
+    return mae, rmse, r2
 
 if __name__ == "__main__":
     main(START_YEAR, TARGET)

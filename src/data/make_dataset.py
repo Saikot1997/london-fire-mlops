@@ -7,7 +7,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.data.geo_calculations import get_distance_estimates
 
-START_YEAR = 2023
+START_YEAR = 2021
 
 def main(START_YEAR):
     

@@ -84,12 +84,13 @@ def main(START_YEAR, TARGET):
     # Save model
     import os
     os.makedirs("models", exist_ok=True)
-    model_path = "models/xgb_model.pkl"
-    
+    model_path = f"models/xgb_model_{''.join([char for char in TARGET if char.isupper()])}.pkl"
+
     with open(model_path, 'wb') as f:
         pickle.dump(model, f)
     
     print(f"\nModel saved to {model_path}")
+    return mae, rmse, r2
 
 if __name__ == "__main__":
     main(START_YEAR, TARGET)
