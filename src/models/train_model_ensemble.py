@@ -5,10 +5,7 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 import pickle
 import os
 import sys
-# sarimax imports
-# from statsmodels.tsa.statespace.sarimax import SARIMAX
-# from statsmodels.tsa.seasonal import seasonal_decompose
-# from sklearn.preprocessing import StandardScaler
+
 
 import warnings
 warnings.filterwarnings('ignore')
@@ -17,7 +14,7 @@ from src.misc.helper_functions import prepare_time_series_data, train_sarimax_mo
 
 START_YEAR = 2021
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
-TARGET = target_columns[0]
+TARGET = target_columns[1]
 processed_data_path = "data/processed/"
 
 def main(START_YEAR, TARGET):
@@ -58,7 +55,7 @@ def main(START_YEAR, TARGET):
     # Save model
     import os
     os.makedirs("models", exist_ok=True)
-    model_path = "models/sarimax_model_e1.pkl"
+    model_path = f"models/sarimax_model_e1_{''.join([char for char in TARGET if char.isupper()])}.pkl"
 
     with open(model_path, 'wb') as f:
         pickle.dump([sarimax_model, sarimax_features], f)
@@ -124,8 +121,8 @@ def main(START_YEAR, TARGET):
     # Save model
     import os
     os.makedirs("models", exist_ok=True)
-    model_path = "models/xgb_model_e2.pkl"
-    
+    model_path = f"models/xgb_model_e2_{''.join([char for char in TARGET if char.isupper()])}.pkl"
+
     with open(model_path, 'wb') as f:
         pickle.dump(model, f)
     
@@ -141,10 +138,11 @@ def main(START_YEAR, TARGET):
     ensemble_rmse = np.sqrt(mean_squared_error(y_test, ensemble_preds))
     ensemble_r2 = r2_score(y_test, ensemble_preds)
 
-    print(f"\nEnsemble Model Evaluation Metrics:")
+    print(f"\nEnsemble Model Evaluation Metrics for {''.join([char for char in TARGET if char.isupper()])}:")
     print(f"MAE: {ensemble_mae}")
     print(f"RMSE: {ensemble_rmse}")
     print(f"R2: {ensemble_r2}")
+    return ensemble_mae, ensemble_rmse, ensemble_r2
 
 if __name__ == "__main__":
     main(START_YEAR, TARGET)

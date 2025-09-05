@@ -2,9 +2,9 @@ import pandas as pd
 import numpy as np
 from sklearn.preprocessing import LabelEncoder
 
-START_YEAR=2023
+START_YEAR=2021
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
-TARGET = target_columns[0]
+TARGET = target_columns[1]
 
 def main(START_YEAR, TARGET): 
     print(f"\nPreparing data for target variable: {TARGET}")

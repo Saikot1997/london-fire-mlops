@@ -1,13 +1,11 @@
 import os
 import sys
-#import lightgbm as lgb
-#import xgboost as xgb
 import numpy as np
 import pandas as pd
 import json
 import pickle
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-#from statsmodels.tsa.statespace.sarimax import SARIMAX
+
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.misc.helper_functions import prepare_time_series_data
@@ -17,10 +15,12 @@ target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
 TARGET = target_columns[0]
 processed_data_path = "data/processed/"
 
-sar_model_name = "SARIMAX_model_e1.pkl" # xgb_model.pkl lgbm_model.txt
-xgb_model_name = "xgb_model_e2.pkl" # xgb_model.pkl lgbm_model.txt
+sar_model_name = f"SARIMAX_model_e1_{''.join([char for char in TARGET if char.isupper()])}.pkl" # xgb_model.pkl lgbm_model.txt
+xgb_model_name = f"xgb_model_e2_{''.join([char for char in TARGET if char.isupper()])}.pkl" # xgb_model.pkl lgbm_model.txt
 
-def main(START_YEAR, TARGET):
+
+
+def main(START_YEAR, TARGET, row_index=None):
     print(f"\nMaking predictions for target variable: {TARGET}")
     
     # Load test data based on target
@@ -39,89 +39,64 @@ def main(START_YEAR, TARGET):
     else:
         raise ValueError("TARGET must be either 'AttendanceTimeSeconds' or 'TravelTimeSeconds'")
     
+    # If no row_index provided, pick a random row
+    if row_index is None:
+        row_index = np.random.randint(0, len(X_test))
+        print(f"No row specified, randomly selected row: {row_index}")
 
+    if row_index < 0 or row_index >= len(X_test):
+        raise ValueError(f"row_index must be between 0 and {len(X_test)-1}")
+
+    # Get single row data
+    X_single = X_test.iloc[row_index:row_index+1].copy()
+    X_single.drop(columns=['DateOfCall_dt'], inplace=True, errors='ignore')
+    actual_value = y_test.iloc[row_index, 0]  
+
+    # SARIMAX prediction
     with open(model_path1, 'rb') as f:
         sarimax_model, sarimax_features = pickle.load(f)
-        X_exog_test = X_test_ts[sarimax_features]
-        sarimax_preds = sarimax_model.forecast(steps=len(X_test), exog=X_exog_test)
-
-
-        # Evaluate SARIMAX model
-        sarimax_mae = mean_absolute_error(y_test_ts, sarimax_preds)
-        sarimax_rmse = np.sqrt(mean_squared_error(y_test_ts, sarimax_preds))
-        sarimax_r2 = r2_score(y_test_ts, sarimax_preds)
-
-        scores = {
-            'SARIMAX Model Evaluation Metrics':
-            {
-                'MAE': sarimax_mae,
-                'RMSE': sarimax_rmse,
-                'R2': sarimax_r2
-            }
-        }
-        print(scores)
-
-        os.makedirs("models/scores", exist_ok=True)
-        scores_path = "models/scores/sarimax_scores_e1.json"
-
-        with open(scores_path, 'w') as f:
-            json.dump(scores, f)
-        print(f"\nSARIMAX ensemble model scores saved to {scores_path}\n")
-        
-    X_test.drop(columns=['DateOfCall_dt'], inplace=True, errors='ignore')
+        sarimax_pred = sarimax_model.forecast(steps=1, exog=X_single[sarimax_features])
+        sarimax_pred = sarimax_pred.iloc[0]  # Use .iloc[0] for pandas Series
+    # XGBoost prediction  
     with open(model_path2, 'rb') as f:
         xgb_model = pickle.load(f)
-        xgb_preds = xgb_model.predict(X_test)
-        importance = xgb_model.feature_importances_
-        feature_names = X_test.columns.tolist()
-        feature_importance = {feature_names[i]: float(importance[i]) for i in range(len(feature_names))}
-        sorted_features = dict(sorted(feature_importance.items(), key=lambda x: x[1], reverse=True))
-        # Evaluate XGBoost model
-        xgb_mae = mean_absolute_error(y_test, xgb_preds)
-        xgb_rmse = np.sqrt(mean_squared_error(y_test, xgb_preds))
-        xgb_r2 = r2_score(y_test, xgb_preds)
-
-        scores = {
-            'XGBoost Model Evaluation Metrics':
-            {
-                'MAE': xgb_mae,
-                'RMSE': xgb_rmse,
-                'R2': xgb_r2
-            }
-        }
-        print(scores)
-
-        os.makedirs("models/scores", exist_ok=True)
-        scores_path = "models/scores/xgb_scores_e2.json"
-
-        with open(scores_path, 'w') as f:
-            json.dump(scores, f)
-            json.dump(sorted_features, f)
-
-        print(f"XGBoost ensemble model scores saved to {scores_path}\n")
-
-    with open("models/scores/ensemble_model.json", 'w') as f:
-
-        XGB_WEIGHT = 0.6
-        SARIMAX_WEIGHT = 1 - XGB_WEIGHT
-
-        ensemble_preds = (XGB_WEIGHT * xgb_preds) + (SARIMAX_WEIGHT * sarimax_preds)
-
-        # Evaluate ensemble model
-        ensemble_mae = mean_absolute_error(y_test, ensemble_preds)
-        ensemble_rmse = np.sqrt(mean_squared_error(y_test, ensemble_preds))
-        ensemble_r2 = r2_score(y_test, ensemble_preds)
-        scores = {
-            'Ensemble Model Evaluation Metrics':
-            {
-                'MAE': ensemble_mae,
-                'RMSE': ensemble_rmse,
-                'R2': ensemble_r2
-            }
-        }
-        print(scores)
-        json.dump(scores, f)
-        print(f"\nEnsemble model scores saved to {scores_path}\n")
+        xgb_pred = xgb_model.predict(X_single)[0]  # This one is correct - numpy array
+    # Ensemble prediction
+    XGB_WEIGHT = 0.6
+    SARIMAX_WEIGHT = 1 - XGB_WEIGHT
+    ensemble_pred = (XGB_WEIGHT * xgb_pred) + (SARIMAX_WEIGHT * sarimax_pred)
+    
+    print(f"\nPredictions for row {row_index}:")
+    print(f"Actual value: {actual_value:.2f} seconds ({actual_value/60:.2f} minutes)")
+    print(f"SARIMAX prediction: {sarimax_pred:.2f} seconds ({sarimax_pred/60:.2f} minutes)")
+    print(f"XGBoost prediction: {xgb_pred:.2f} seconds ({xgb_pred/60:.2f} minutes)")
+    print(f"Ensemble prediction: {ensemble_pred:.2f} seconds ({ensemble_pred/60:.2f} minutes)")
+    
+    # Calculate individual prediction errors
+    sarimax_error = abs(actual_value - sarimax_pred)
+    xgb_error = abs(actual_value - xgb_pred)
+    ensemble_error = abs(actual_value - ensemble_pred)
+    
+    print(f"\nAbsolute errors:")
+    print(f"SARIMAX error: {sarimax_error:.2f} seconds")
+    print(f"XGBoost error: {xgb_error:.2f} seconds")
+    print(f"Ensemble error: {ensemble_error:.2f} seconds")
+    
+    return {
+        'row_index': row_index,
+        'actual_value': float(actual_value),
+        'predictions': {
+            'sarimax': float(sarimax_pred),
+            'xgboost': float(xgb_pred),
+            'ensemble': float(ensemble_pred)
+        },
+        'errors': {
+            'sarimax': float(sarimax_error),
+            'xgboost': float(xgb_error),
+            'ensemble': float(ensemble_error)
+        },
+        'input_data': X_test.iloc[row_index].to_dict()
+    }
 
 if __name__ == "__main__":
     main(START_YEAR, TARGET)
