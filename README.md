@@ -41,7 +41,7 @@ Project Organization
     │   │
     │   ├── models         <- Scripts to train models and then use trained models to make
     │   │   │                 predictions
-    │   │   ├── predict_model.py
+    │   │   ├── predict.py
     │   │   └── train_model.py
     │   │
     │   ├── visualization  <- Scripts to create exploratory and results oriented visualizations
