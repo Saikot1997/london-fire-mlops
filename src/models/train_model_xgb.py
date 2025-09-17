@@ -1,36 +1,32 @@
-import xgboost as xgb
 import pandas as pd
 import numpy as np
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+import xgboost as xgb
+from sklearn.metrics import mean_squared_error
 import pickle
+import os
 
-START_YEAR = 2021
-target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
-TARGET = target_columns[0]
+from mlops import log_and_register_xgb_model
+
 processed_data_path = "data/processed/"
 
-def main(START_YEAR, TARGET):
-    print(f"\nTraining model for target variable: {TARGET}")
-    if TARGET == 'AttendanceTimeSeconds':
-        X_train = pd.read_csv(processed_data_path + f'X_train_{START_YEAR}_ATS.csv', index_col=False)
-        y_train = pd.read_csv(processed_data_path + f'y_train_{START_YEAR}_ATS.csv', index_col=False)
-        X_test = pd.read_csv(processed_data_path + f'X_test_{START_YEAR}_ATS.csv', index_col=False)
-        y_test = pd.read_csv(processed_data_path + f'y_test_{START_YEAR}_ATS.csv', index_col=False)
-    elif TARGET == 'TravelTimeSeconds':
-        X_train = pd.read_csv(processed_data_path + f'X_train_{START_YEAR}_TTS.csv', index_col=False)
-        y_train = pd.read_csv(processed_data_path + f'y_train_{START_YEAR}_TTS.csv', index_col=False)
-        X_test = pd.read_csv(processed_data_path + f'X_test_{START_YEAR}_TTS.csv', index_col=False)
-        y_test = pd.read_csv(processed_data_path + f'y_test_{START_YEAR}_TTS.csv', index_col=False)
-    else:
-        raise ValueError("TARGET must be either 'AttendanceTimeSeconds' or 'TravelTimeSeconds'")
-    
-    X_train = X_train.drop(columns=['DateOfCall_dt'])
-    X_test = X_test.drop(columns=['DateOfCall_dt'])
-    # Convert DataFrames to Series for target variables
-    y_train = y_train.iloc[:, 0]
-    y_test = y_test.iloc[:, 0]
-    
+def train_xgb(START_YEAR, TARGET):
+    print(f"\nTraining XGBoost for {TARGET}")
+
+    # -----------------------------
+    # Load Data
+    # -----------------------------
+    suffix = "ATS" if TARGET == "AttendanceTimeSeconds" else "TTS"
+    X_train = pd.read_csv(f"{processed_data_path}X_train_{START_YEAR}_{suffix}.csv")
+    y_train = pd.read_csv(f"{processed_data_path}y_train_{START_YEAR}_{suffix}.csv").iloc[:, 0]
+    X_test = pd.read_csv(f"{processed_data_path}X_test_{START_YEAR}_{suffix}.csv")
+    y_test = pd.read_csv(f"{processed_data_path}y_test_{START_YEAR}_{suffix}.csv").iloc[:, 0]
+
+    X_train = X_train.drop(columns=['DateOfCall_dt'], errors='ignore')
+    X_test = X_test.drop(columns=['DateOfCall_dt'], errors='ignore')
+
+    # -----------------------------
     # XGBoost parameters (converted from LightGBM)
+    # -----------------------------
     params = {
         'objective': 'reg:squarederror',
         'max_depth': 5,                  # Equivalent to controlling complexity (default: 6)
@@ -45,52 +41,62 @@ def main(START_YEAR, TARGET):
         'verbosity': 1
     }
 
-    # Create XGBoost model
+    # -----------------------------
+    # Parameter grid (for later use)
+    # -----------------------------
+    """
+    param_grid = {
+        'max_depth': [4, 5, 6],
+        'learning_rate': [0.05, 0.1, 0.2],
+        'subsample': [0.7, 0.8, 0.9],
+        'colsample_bytree': [0.7, 0.8, 0.9],
+        'reg_alpha': [0.0, 0.1, 0.2],
+        'reg_lambda': [0.1, 0.2, 0.5],
+        'min_child_weight': [100, 200, 300]
+    }
+    """
+
+    # -----------------------------
+    # Train XGBoost
+    # -----------------------------
     model = xgb.XGBRegressor(
         n_estimators=3000,
-        early_stopping_rounds=100,
         eval_metric='rmse',
         **params
     )
 
-    # Train model with validation
-    print("\nTraining XGBoost model...")
     model.fit(
-        X_train, y_train,
-        eval_set=[(X_train, y_train), (X_test, y_test)],
-        verbose=100
+        X_train,
+        y_train,
+        eval_set=[(X_test, y_test)],
+        verbose=True  # You can set to False to suppress output
     )
 
-    # Evaluate model
+    # Predict & RMSE
     y_pred = model.predict(X_test)
-    mae = mean_absolute_error(y_test, y_pred)
     rmse = np.sqrt(mean_squared_error(y_test, y_pred))
-    r2 = r2_score(y_test, y_pred)
+    print(f"RMSE for {TARGET}: {rmse:.4f}")
 
-    print(f"\nEvaluation metrics:")
-    print(f"MAE: {mae}")
-    print(f"RMSE: {rmse}")
-    print(f"R2: {r2}")
-
+    # -----------------------------
     # Feature importance
+    # -----------------------------
     importance = pd.DataFrame({
         'feature': X_train.columns,
         'importance': model.feature_importances_
     }).sort_values('importance', ascending=False)
-    
-    print(f"\nTop 10 features:")
-    print(importance.head(10))
 
-    # Save model
-    import os
+    # -----------------------------
+    # Save locally
+    # -----------------------------
     os.makedirs("models", exist_ok=True)
-    model_path = f"models/xgb_model_{''.join([char for char in TARGET if char.isupper()])}.pkl"
-
+    model_path = f"models/xgb_model_{''.join([c for c in TARGET if c.isupper()])}.pkl"
     with open(model_path, 'wb') as f:
         pickle.dump(model, f)
-    
-    print(f"\nModel saved to {model_path}")
-    return mae, rmse, r2
+    importance.to_csv(f"models/feature_importance_{TARGET}.csv", index=False)
 
-if __name__ == "__main__":
-    main(START_YEAR, TARGET)
+    # -----------------------------
+    # Log & register via mlops.py
+    # -----------------------------
+    metrics = log_and_register_xgb_model(model, X_test, y_test, TARGET, importance)
+
+    return model, metrics
