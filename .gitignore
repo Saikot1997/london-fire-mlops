@@ -89,3 +89,5 @@ models/sarimax_model_e1*
 
 # Mypy cache
 .mypy_cache/
+mlruns/
+models/ensemble/
