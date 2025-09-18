@@ -6,6 +6,7 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.data.geo_calculations import get_distance_estimates
+import sqlite3
 
 START_YEAR = 2021
 
@@ -16,20 +17,26 @@ def main(START_YEAR):
     data_path = "data/raw/"
     processed_data_path = "data/processed/"
     data_misc = 'data/misc/'
+    sql_path = 'data/sql/'
 
     ## Load mobilization data:
     mob1 = pd.read_csv(data_path + 'LFB Mobilisation data from 2021 - 2024.csv',
                     dtype={'IncidentNumber': str},
                     dayfirst=True)
+    
+    # Use the headers from mob1
+    expected_columns = mob1.columns.tolist()
 
-    mob1.drop(columns=["BoroughName", "WardName"], inplace=True)
+
 
     mob2 = pd.read_csv(data_path + 'LFB Mobilisation data from 2025.csv',
                     dtype={'IncidentNumber': str},
-                    dayfirst=True,
-                    low_memory=False)
+                    header=None, # bc missing in the csv
+                    names=expected_columns, # to align with mob1
+                    dayfirst=True)
 
     mob = pd.concat([mob1, mob2])
+    mob.drop(columns=["BoroughName", "WardName"], inplace=True)
 
     # list of the columns
     datetime_cols= ['DateAndTimeMobilised',
@@ -57,9 +64,13 @@ def main(START_YEAR):
     # mob has many rows per incident (e.g. multiple pumps)
     mob_first_pump = mob[mob['PumpOrder'] == 1]
     print(f"Number of rows in mob_first_pump: {mob_first_pump.shape[0]}")
+    
+    
+    
     ## Merge on the three keys: 
     # combine all of the data but only keep rows with common characteristics -> inner
     df = pd.merge(mob_first_pump, incident, on=['IncidentNumber', 'CalYear', 'HourOfCall'], how='inner')
+
 
     stations = json.load(open(data_misc + 'stations_complete.json', 'r'))['LFB_STATIONS'] 
     postcodes = json.load(open(data_misc + 'postcodes_complete.json', 'r'))
@@ -205,9 +216,54 @@ def main(START_YEAR):
     is_sorted = df["DateOfCall_dt"].is_monotonic_increasing
     print(f"Is df sorted by DateOfCall_dt (ascending)? {is_sorted}")
 
-    print(df.head(3))
-    df.to_csv(processed_data_path + f'df_cleaned_from_{str(START_YEAR)}.csv', index=False)
-    print('Data saved to', processed_data_path + f'df_cleaned_from_{str(START_YEAR)}.csv')
+    # save to csv( X newest rows, i.e. last rows)
+    output_path = processed_data_path + f'df_cleaned_from_{str(START_YEAR)}.csv'
+    row_nums = 400000
+    df.tail(row_nums).to_csv(output_path, index=False)
+    
+    # save to sql
+    db_filename = sql_path + f'df_cleaned_from_{START_YEAR}.db'
+    conn = sqlite3.connect(db_filename)
+    
+    df.tail(row_nums).to_sql(
+        name='df_cleaned',
+        con=conn,
+        if_exists='replace',
+        index=False
+    )
+    
+    conn.close()
+    
+    print(f"""
+    Data (newest {row_nums} rows) saved to:
+    - CSV: {processed_data_path}df_cleaned_from_{START_YEAR}.csv
+    - SQL: {db_filename}
+    """)
+    
+
+
+    
+
+   # ---- TRAIN/TEST SPLITTING ----
+    def chronological_split(dataframe, train_ratio=0.8):
+        total_len = len(dataframe)
+        train_len = int(total_len * train_ratio)
+        train_df = dataframe.iloc[:train_len].copy()
+        test_df = dataframe.iloc[train_len:].copy()
+        return train_df, test_df
+
+    # 80/20 split
+    train_80, test_20 = chronological_split(df, train_ratio=0.8)
+    train_80.to_csv(processed_data_path + f"train_80_from_{START_YEAR}.csv", index=False)
+    test_20.to_csv(processed_data_path + f"test_20_from_{START_YEAR}.csv", index=False)
+
+    # 70/30 split
+    train_70, test_30 = chronological_split(df, train_ratio=0.7)
+    train_70.to_csv(processed_data_path + f"train_70_from_{START_YEAR}.csv", index=False)
+    test_30.to_csv(processed_data_path + f"test_30_from_{START_YEAR}.csv", index=False)
+
+
+    print("Saved train/test splits (70/30 and 80/20) to CSV under ", processed_data_path)
 
 if __name__ == "__main__":
     main(START_YEAR)

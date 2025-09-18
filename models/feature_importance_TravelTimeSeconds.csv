@@ -1,0 +1,17 @@
+feature,importance
+est_route_dist,0.2335071
+haversine_dist_km,0.1043816
+FirstPumpArriving_DeployedFromStation_encoded,0.09574205
+IncidentStationGround_encoded,0.08232212
+NumPumpsAttending,0.07211062
+IncGeo_BoroughCode_encoded,0.06375571
+Postcode_district_encoded,0.06305813
+Resource_Code_encoded,0.047473866
+HourOfCall,0.046471074
+NumStationsWithPumpsAttending,0.040469896
+RushHourFlag,0.034079615
+IsUKHoliday,0.027057858
+WeekdayOfCall,0.023711959
+CalYear,0.023274435
+MonthOfCall,0.022458388
+DayOfCall,0.020125518
