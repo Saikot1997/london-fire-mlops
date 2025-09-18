@@ -4,6 +4,9 @@ import pandas as pd
 import numpy as np
 import os
 from mlflow import pyfunc
+import sys
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from src.misc.helper_functions import prepare_time_series_data
 
 EXPERIMENT_NAME = "LondonFire_BestModel"
 

@@ -79,6 +79,7 @@ target/
 data/raw/
 data/processed/
 models/sarimax_model_e1* 
+models/ensemble/sarimax_model_*
 
 # Mac OS-specific storage files
 .DS_Store
@@ -89,3 +90,5 @@ models/sarimax_model_e1*
 
 # Mypy cache
 .mypy_cache/
+
+mlruns/

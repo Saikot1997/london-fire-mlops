@@ -4,7 +4,7 @@ import pickle
 import os
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 from train_model_xgb import train_xgb
-from mlops import log_and_register_ensemble_model
+from mlflow_helpers import log_and_register_ensemble_model
 
 from src.misc.helper_functions import prepare_time_series_data, train_sarimax_model
 

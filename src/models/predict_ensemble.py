@@ -5,11 +5,12 @@ import pandas as pd
 import json
 import pickle
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-
+from mlflow_helpers import EnsembleModel
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.misc.helper_functions import prepare_time_series_data
 
+XGB_WEIGHT = 0.6  # Weight for XGBoost in the ensemble
 START_YEAR = 2021
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
 TARGET = target_columns[0]
@@ -61,11 +62,13 @@ def main(START_YEAR, TARGET, row_index=None):
     with open(model_path2, 'rb') as f:
         xgb_model = pickle.load(f)
         xgb_pred = xgb_model.predict(X_single)[0]  # This one is correct - numpy array
+
     # Ensemble prediction
-    XGB_WEIGHT = 0.6
-    SARIMAX_WEIGHT = 1 - XGB_WEIGHT
-    ensemble_pred = (XGB_WEIGHT * xgb_pred) + (SARIMAX_WEIGHT * sarimax_pred)
-    
+    ensemble = EnsembleModel(xgb_model, sarimax_model, sarimax_features, xgb_weight=XGB_WEIGHT)
+    ensemble_pred = ensemble.predict(None, X_single)
+    if isinstance(ensemble_pred, np.ndarray):
+        ensemble_pred = ensemble_pred[0]  # Extract scalar from array
+
     print(f"\nPredictions for row {row_index}:")
     print(f"Actual value: {actual_value:.2f} seconds ({actual_value/60:.2f} minutes)")
     print(f"SARIMAX prediction: {sarimax_pred:.2f} seconds ({sarimax_pred/60:.2f} minutes)")
