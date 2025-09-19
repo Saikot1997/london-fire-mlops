@@ -81,3 +81,10 @@ def train_ensemble_single_target(start_year, target, xgb_weight=0.6, sarimax_top
 
     print(f"\n✅ Ensemble training complete for target: {target}\n")
     return xgb_model, sarimax_model, metrics_xgb, ensemble_metrics
+
+
+if __name__ == "__main__":
+    # Example usage
+    START_YEAR = 2023
+    TARGET = 'AttendanceTimeSeconds'  # or 'TravelTimeSeconds'
+    train_ensemble_single_target(START_YEAR, TARGET)
