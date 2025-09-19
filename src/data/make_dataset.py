@@ -7,6 +7,8 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.data.geo_calculations import get_distance_estimates
 import sqlite3
+import random # for test/train data
+import glob # to delete old test/train data whenever this script runs
 
 START_YEAR = 2021
 
@@ -221,6 +223,9 @@ def main(START_YEAR):
     row_nums = 400000
     df.tail(row_nums).to_csv(output_path, index=False)
     
+
+    # Create the sql directory if it doesn't exist
+    os.makedirs(sql_path, exist_ok=True)
     # save to sql
     db_filename = sql_path + f'df_cleaned_from_{START_YEAR}.db'
     conn = sqlite3.connect(db_filename)
@@ -243,27 +248,45 @@ def main(START_YEAR):
 
 
     
+    # ---- TRAIN/TEST SPLITTING ----
+    
+    # delete old test/train files
+    for file_path in glob.glob(os.path.join(processed_data_path, "train*_from_*.csv")):
+        os.remove(file_path)
+    for file_path in glob.glob(os.path.join(processed_data_path, "test*_from_*.csv")):
+        os.remove(file_path)
+    
+    print(f"Deleted old train/test files in: {processed_data_path}")
 
-   # ---- TRAIN/TEST SPLITTING ----
-    def chronological_split(dataframe, train_ratio=0.8):
+    ## create new test/train files
+    def chronological_split(dataframe, train_ratio):
         total_len = len(dataframe)
         train_len = int(total_len * train_ratio)
         train_df = dataframe.iloc[:train_len].copy()
         test_df = dataframe.iloc[train_len:].copy()
         return train_df, test_df
+    
+    # random train ratio between 0.6 and 0.9 (e.g. 60% to 90%)
+    train_ratio = round(random.uniform(0.6, 0.9), 2)
+    test_ratio = round(1 - train_ratio, 2)
+    
+    # convert ratios to percentage integers for filenames
+    train_pct = int(train_ratio * 100)
+    test_pct = int(test_ratio * 100)
+    
+    # split
+    train_df, test_df = chronological_split(df, train_ratio=train_ratio)
+    
+    # save to CSV
+    train_filename = f"train_{train_pct}_from_{START_YEAR}.csv"
+    test_filename = f"test_{test_pct}_from_{START_YEAR}.csv"
+    
+    train_df.to_csv(processed_data_path + train_filename, index=False)
+    test_df.to_csv(processed_data_path + test_filename, index=False)
+    
+    # print confirmation
+    print(f"Saved randomised train/test split ({train_pct}/{test_pct}) to CSV under {processed_data_path}")
 
-    # 80/20 split
-    train_80, test_20 = chronological_split(df, train_ratio=0.8)
-    train_80.to_csv(processed_data_path + f"train_80_from_{START_YEAR}.csv", index=False)
-    test_20.to_csv(processed_data_path + f"test_20_from_{START_YEAR}.csv", index=False)
-
-    # 70/30 split
-    train_70, test_30 = chronological_split(df, train_ratio=0.7)
-    train_70.to_csv(processed_data_path + f"train_70_from_{START_YEAR}.csv", index=False)
-    test_30.to_csv(processed_data_path + f"test_30_from_{START_YEAR}.csv", index=False)
-
-
-    print("Saved train/test splits (70/30 and 80/20) to CSV under ", processed_data_path)
 
 if __name__ == "__main__":
     main(START_YEAR)
