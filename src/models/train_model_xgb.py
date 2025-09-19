@@ -5,7 +5,7 @@ from sklearn.metrics import mean_squared_error
 import pickle
 import os
 
-from mlops import log_and_register_xgb_model
+from mlflow_helpers import log_and_register_xgb_model
 
 processed_data_path = "data/processed/"
 
@@ -100,3 +100,10 @@ def train_xgb(START_YEAR, TARGET):
     metrics = log_and_register_xgb_model(model, X_test, y_test, TARGET, importance)
 
     return model, metrics
+
+
+if __name__ == "__main__":
+    # Example usage
+    START_YEAR = 2023
+    TARGET = 'AttendanceTimeSeconds'  # or 'TravelTimeSeconds'
+    train_xgb(START_YEAR, TARGET)

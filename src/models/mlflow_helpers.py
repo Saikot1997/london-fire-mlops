@@ -18,13 +18,11 @@ def log_and_register_xgb_model(model, X_test, y_test, TARGET, feature_importance
     mlflow.set_experiment(EXPERIMENT_NAME)
     model_name = f"FirePredictionModel_{TARGET}"
 
-
-
     with mlflow.start_run(run_name=f"XGB_{TARGET}") as run:
         # Log model
         input_example = X_test.head(1)
+        y_pred = model.predict(X_test)
         signature = infer_signature(X_test, y_pred)
-
         mlflow.xgboost.log_model(
             model, 
             name="model", 
@@ -34,7 +32,7 @@ def log_and_register_xgb_model(model, X_test, y_test, TARGET, feature_importance
 )
 
         # Predict & metrics
-        y_pred = model.predict(X_test)
+        # y_pred = model.predict(X_test)
         # Convert to numpy arrays to avoid pandas Series issues
         if hasattr(y_test, 'values'):
             y_test = y_test.values
