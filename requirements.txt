@@ -15,3 +15,4 @@ patsy>=1.0.1
 seaborn>=0.13.2
 fastapi>=0.116.1
 uvicorn
+apache-airflow>=3.0.6

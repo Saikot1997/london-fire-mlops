@@ -1,22 +1,33 @@
 import pandas as pd
 import numpy as np
+import glob
+import random
+import os
 from sklearn.preprocessing import LabelEncoder
+import json
 
-START_YEAR=2021
+START_YEAR = 2023
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
-TARGET = target_columns[1]
+TARGET = target_columns[0]
+
+def chronological_split(dataframe, train_ratio):
+    """Split dataframe chronologically by time"""
+    total_len = len(dataframe)
+    train_len = int(total_len * train_ratio)
+    train_df = dataframe.iloc[:train_len].copy()
+    test_df = dataframe.iloc[train_len:].copy()
+    return train_df, test_df
 
 def main(START_YEAR, TARGET): 
     print(f"\nPreparing data for target variable: {TARGET}")
     processed_data_path = "data/processed/"
+    
+    # Load cleaned data
     df = pd.read_csv(processed_data_path + f'df_cleaned_from_{START_YEAR}.csv')
     print(f"Original dataset shape: {df.shape}")
     print(f"Columns: {df.columns.tolist()}")
 
     # 1. Handle categorical variables (encode string columns)
-    # categorical_cols = ['Resource_Code', 'DeployedFromStation_Code', 'DeployedFromLocation', 
-    #                 'PropertyCategory', 'Postcode_district', 'IncGeo_BoroughCode', 
-    #                 'FirstPumpArriving_DeployedFromStation']
     categorical_cols = ['Resource_Code', 'IncGeo_BoroughCode','Postcode_district',
                         'FirstPumpArriving_DeployedFromStation','IncidentStationGround']
 
@@ -29,30 +40,44 @@ def main(START_YEAR, TARGET):
             label_encoders[col] = le
             print(f"Encoded {col}: {df[col].nunique()} unique values")
 
+    # Define feature columns
     numerical_features = ['CalYear', 'MonthOfCall', 'DayOfCall', 'WeekdayOfCall', 'HourOfCall',
                         'NumStationsWithPumpsAttending', 'NumPumpsAttending',
                         'IsUKHoliday', 'RushHourFlag', 'haversine_dist_km', 'est_route_dist']
 
-    # Encoded categorical features
     encoded_features = [f'{col}_encoded' for col in categorical_cols if col in df.columns]
-
-    # All features for training
     feature_columns = numerical_features + encoded_features
+    
     print(f"Features: {len(feature_columns)}")
     print(f"Numerical: {len(numerical_features)}, Encoded categorical: {len(encoded_features)}")
 
-    # Remove outliers (attendance time > 30 minutes might be errors)
+    # Remove outliers (attendance time > 20 minutes might be errors)
     initial_size = len(df)
-    df = df[df[TARGET] <= 1200]  # 30 minutes = 1800 seconds
-    print(f"Removed {initial_size - len(df)} outliers (>30min response time)")
+    df = df[df[TARGET] <= 1200]  # 20 minutes = 1200 seconds
+    print(f"Removed {initial_size - len(df)} outliers (>20min response time)")
 
-    split_index = int(len(df) * 0.8)
-    train_df = df.iloc[:split_index]
-    test_df = df.iloc[split_index:]
+    # ---- TRAIN/TEST SPLITTING ----
+    
+    # Delete old test/train files
+    for pattern in ["train*_from_*.csv", "test*_from_*.csv", "*train*ATS.csv", "*train*TTS.csv", "*test*ATS.csv", "*test*TTS.csv"]:
+        for file_path in glob.glob(os.path.join(processed_data_path, pattern)):
+            os.remove(file_path)
+    
+    print(f"Deleted old train/test files in: {processed_data_path}")
 
-    X_train = train_df[feature_columns +['DateOfCall_dt']]
+    # Create chronological split with random ratio
+    train_ratio = round(random.uniform(0.6, 0.9), 2)
+    test_ratio = round(1 - train_ratio, 2)
+    train_pct = int(train_ratio * 100)
+    test_pct = int(test_ratio * 100)
+    
+    # Split the data chronologically
+    train_df, test_df = chronological_split(df, train_ratio=train_ratio)
+    
+    # Extract features and targets
+    X_train = train_df[feature_columns + ['DateOfCall_dt']]
     y_train = train_df[TARGET]
-    X_test = test_df[feature_columns+ ['DateOfCall_dt']] 
+    X_test = test_df[feature_columns + ['DateOfCall_dt']] 
     y_test = test_df[TARGET]
 
     print(f"\nTrain set: {X_train.shape[0]} samples")
@@ -60,8 +85,23 @@ def main(START_YEAR, TARGET):
     print(f"Train period: {train_df['CalYear'].min()}-{train_df['CalYear'].max()}")
     print(f"Test period: {test_df['CalYear'].min()}-{test_df['CalYear'].max()}")
 
-    #print(f"Features used for training: {X_train.columns.tolist()}")
+    # Save train/test metadata
+    split_info = {
+        "train_ratio": train_ratio,
+        "test_ratio": test_ratio,
+        "train_samples": len(train_df),
+        "test_samples": len(test_df),
+        "split_date": pd.Timestamp.now().isoformat(),
+        "target": TARGET,
+        "start_year": START_YEAR
+    }
+    
+    with open(processed_data_path + f'split_info_{START_YEAR}_{TARGET[:3]}.json', 'w') as f:
+        json.dump(split_info, f, indent=2)
+    
+    print(f"Saved split info: {train_ratio:.0%}/{test_ratio:.0%} split to metadata file")
 
+    # Save ML-ready format (X, y splits) with standard names
     if TARGET == 'AttendanceTimeSeconds':
         X_train.to_csv(processed_data_path + f'X_train_{START_YEAR}_ATS.csv', index=False)
         y_train.to_csv(processed_data_path + f'y_train_{START_YEAR}_ATS.csv', index=False)
@@ -74,7 +114,8 @@ def main(START_YEAR, TARGET):
         y_test.to_csv(processed_data_path + f'y_test_{START_YEAR}_TTS.csv', index=False)
     else:
         raise ValueError("TARGET must be either 'AttendanceTimeSeconds' or 'TravelTimeSeconds'")
-    print(f"\nSaved processed to separate files in {processed_data_path}")
+    
+    print(f"Saved ML-ready train/test files in {processed_data_path}")
 
 if __name__ == "__main__":
     main(START_YEAR, TARGET)

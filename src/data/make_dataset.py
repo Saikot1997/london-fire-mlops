@@ -5,12 +5,14 @@ import holidays
 import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from src.data.data_updater import check_and_update_data, get_update_status
 from src.data.geo_calculations import get_distance_estimates
 import sqlite3
 import random # for test/train data
 import glob # to delete old test/train data whenever this script runs
 
-START_YEAR = 2021
+START_YEAR = 2023
 
 def main(START_YEAR):
     
@@ -244,49 +246,17 @@ def main(START_YEAR):
     - CSV: {processed_data_path}df_cleaned_from_{START_YEAR}.csv
     - SQL: {db_filename}
     """)
-    
-
-
-    
-    # ---- TRAIN/TEST SPLITTING ----
-    
-    # delete old test/train files
-    for file_path in glob.glob(os.path.join(processed_data_path, "train*_from_*.csv")):
-        os.remove(file_path)
-    for file_path in glob.glob(os.path.join(processed_data_path, "test*_from_*.csv")):
-        os.remove(file_path)
-    
-    print(f"Deleted old train/test files in: {processed_data_path}")
-
-    ## create new test/train files
-    def chronological_split(dataframe, train_ratio):
-        total_len = len(dataframe)
-        train_len = int(total_len * train_ratio)
-        train_df = dataframe.iloc[:train_len].copy()
-        test_df = dataframe.iloc[train_len:].copy()
-        return train_df, test_df
-    
-    # random train ratio between 0.6 and 0.9 (e.g. 60% to 90%)
-    train_ratio = round(random.uniform(0.6, 0.9), 2)
-    test_ratio = round(1 - train_ratio, 2)
-    
-    # convert ratios to percentage integers for filenames
-    train_pct = int(train_ratio * 100)
-    test_pct = int(test_ratio * 100)
-    
-    # split
-    train_df, test_df = chronological_split(df, train_ratio=train_ratio)
-    
-    # save to CSV
-    train_filename = f"train_{train_pct}_from_{START_YEAR}.csv"
-    test_filename = f"test_{test_pct}_from_{START_YEAR}.csv"
-    
-    train_df.to_csv(processed_data_path + train_filename, index=False)
-    test_df.to_csv(processed_data_path + test_filename, index=False)
-    
-    # print confirmation
-    print(f"Saved randomised train/test split ({train_pct}/{test_pct}) to CSV under {processed_data_path}")
-
 
 if __name__ == "__main__":
+    # Check for data updates first
+    print("Checking for data updates...")
+    data_updated = check_and_update_data()
+    
+    if data_updated:
+        print("New data detected - processing with updated files")
+    else:
+        print("No data updates - using existing files")
+    
+    print("\nUpdate status:")
+    print(get_update_status())
     main(START_YEAR)
