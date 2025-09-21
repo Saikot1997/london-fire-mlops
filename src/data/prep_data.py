@@ -20,7 +20,7 @@ def chronological_split(dataframe, train_ratio):
 
 def main(START_YEAR, TARGET): 
     print(f"\nPreparing data for target variable: {TARGET}")
-    processed_data_path = "data/processed/"
+    processed_data_path = os.path.join(os.getcwd(), "data", "processed/")
     
     # Load cleaned data
     df = pd.read_csv(processed_data_path + f'df_cleaned_from_{START_YEAR}.csv')
@@ -55,21 +55,22 @@ def main(START_YEAR, TARGET):
     initial_size = len(df)
     df = df[df[TARGET] <= 1200]  # 20 minutes = 1200 seconds
     print(f"Removed {initial_size - len(df)} outliers (>20min response time)")
+    
+    num_rows=50000
+    df = df.tail(num_rows)
 
     # ---- TRAIN/TEST SPLITTING ----
     
-    # Delete old test/train files
-    for pattern in ["train*_from_*.csv", "test*_from_*.csv", "*train*ATS.csv", "*train*TTS.csv", "*test*ATS.csv", "*test*TTS.csv"]:
-        for file_path in glob.glob(os.path.join(processed_data_path, pattern)):
-            os.remove(file_path)
+    # # Delete old test/train files
+    # for pattern in ["train*_from_*.csv", "test*_from_*.csv", "*train*ATS.csv", "*train*TTS.csv", "*test*ATS.csv", "*test*TTS.csv"]:
+    #     for file_path in glob.glob(os.path.join(processed_data_path, pattern)):
+    #         os.remove(file_path)
     
-    print(f"Deleted old train/test files in: {processed_data_path}")
+    # print(f"Deleted old train/test files in: {processed_data_path}")
 
     # Create chronological split with random ratio
     train_ratio = round(random.uniform(0.6, 0.9), 2)
     test_ratio = round(1 - train_ratio, 2)
-    train_pct = int(train_ratio * 100)
-    test_pct = int(test_ratio * 100)
     
     # Split the data chronologically
     train_df, test_df = chronological_split(df, train_ratio=train_ratio)

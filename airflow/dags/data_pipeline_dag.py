@@ -12,7 +12,6 @@ load_dotenv()
 def run_make_dataset():
     """Run data update check and process data if updated"""
     project_root = os.getenv('PROJECT_ROOT')
-    os.chdir(project_root)
     
     sys.path.append(os.path.join(project_root, 'src', 'data'))
     

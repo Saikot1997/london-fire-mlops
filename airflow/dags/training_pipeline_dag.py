@@ -36,14 +36,20 @@ def train_lgbm():
 
 def train_ensemble():
     project_root = os.getenv('PROJECT_ROOT')
-    os.chdir(project_root)
     
     import sys
     sys.path.append(os.path.join(project_root, 'src', 'models'))
-    
+    sys.path.append(os.path.join(project_root, 'src', 'misc'))
+
     from train_model_ensemble import train_ensemble_single_target
+    print("✅ Successfully imported train_ensemble_single_target")
+    try:
+        from src.misc.helper_functions import prepare_time_series_data
+        print("✅ Successfully imported prepare_time_series_data")
+    except ImportError as e:
+        print(f"❌ Error importing prepare_time_series_data: {e}")  
     
-    START_YEAR = 2021
+    START_YEAR = 2023
     TARGET = 'AttendanceTimeSeconds'
     xgb_model, sarimax_model, metrics_xgb, ensemble_metrics = train_ensemble_single_target(START_YEAR, TARGET)
     print("Ensemble training completed")
@@ -103,8 +109,11 @@ dag = DAG(
 prep_task = PythonOperator(
     task_id='prepare_data',
     python_callable=run_data_prep,
+    pool='default_pool', 
     dag=dag,
 )
+
+
 
 lgbm_task = PythonOperator(
     task_id='train_lgbm',
@@ -112,11 +121,11 @@ lgbm_task = PythonOperator(
     dag=dag,
 )
 
-ensemble_task = PythonOperator(
-    task_id='train_ensemble',
-    python_callable=train_ensemble,
-    dag=dag,
-)
+# ensemble_task = PythonOperator(
+#     task_id='train_ensemble',
+#     python_callable=train_ensemble,
+#     dag=dag,
+# )
 
 register_task = PythonOperator(
     task_id='register_best_model',
@@ -130,4 +139,4 @@ predict_task = PythonOperator(
     dag=dag,
 )
 
-prep_task >> [lgbm_task, ensemble_task] >> register_task >> predict_task
+prep_task >> lgbm_task >> register_task >> predict_task

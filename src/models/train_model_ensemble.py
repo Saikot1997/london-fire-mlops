@@ -1,46 +1,46 @@
+import sys
 import pandas as pd
 import numpy as np
 import pickle
 import os
 from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+# Fix paths for DAG context
+project_root = os.getenv('PROJECT_ROOT', os.getcwd())
+os.chdir(project_root)  # Ensure consistent working directory
+
+sys.path.append(os.path.join(project_root, 'src', 'models'))
+sys.path.append(os.path.join(project_root, 'src', 'misc'))
+
 from train_model_xgb import train_xgb
 from mlflow_helpers import log_and_register_ensemble_model
-
 from src.misc.helper_functions import prepare_time_series_data, train_sarimax_model
 
-processed_data_path = "data/processed/"
-
-def train_ensemble_single_target(start_year, target, xgb_weight=0.6, sarimax_top_n=10):
+def train_ensemble_single_target(start_year, target, xgb_weight=0.6, sarimax_top_n=5):
     """
     Train an XGB + SARIMAX ensemble for a single target.
     Uses only top XGB features for SARIMAX to reduce memory usage.
     Returns XGB model, SARIMAX model, and ensemble metrics.
     """
     suffix = "ATS" if target == "AttendanceTimeSeconds" else "TTS"
-
+    processed_data_path = os.path.join(project_root, "data", "processed")
 
     # Load training data
-    X_train_full = pd.read_csv(f"{processed_data_path}X_train_{start_year}_{suffix}.csv")
-    y_train = pd.read_csv(f"{processed_data_path}y_train_{start_year}_{suffix}.csv")
-    X_test_full = pd.read_csv(f"{processed_data_path}X_test_{start_year}_{suffix}.csv")
-    y_test = pd.read_csv(f"{processed_data_path}y_test_{start_year}_{suffix}.csv")
-
-    # Prepare XGB data (drop date column)
-    X_train_xgb = X_train_full.drop(columns=['DateOfCall_dt'], errors='ignore')
-    X_test_xgb = X_test_full.drop(columns=['DateOfCall_dt'], errors='ignore')
-
+    X_train_full = pd.read_csv(f"{processed_data_path}/X_train_{start_year}_{suffix}.csv")
+    y_train = pd.read_csv(f"{processed_data_path}/y_train_{start_year}_{suffix}.csv")
+    X_test_full = pd.read_csv(f"{processed_data_path}/X_test_{start_year}_{suffix}.csv")
+    y_test = pd.read_csv(f"{processed_data_path}/y_test_{start_year}_{suffix}.csv")
 
     # Train XGB
     xgb_model, metrics_xgb = train_xgb(start_year, target)
-
 
     # Prepare SARIMAX data (keep date column)
     X_train_ts, y_train_ts = prepare_time_series_data(X_train_full, y_train)
     X_test_ts, y_test_ts = prepare_time_series_data(X_test_full, y_test)
 
-
     # Reduce SARIMAX features to top N XGB features
-    importance_df = pd.read_csv(f"models/feature_importance_{target}.csv")
+    importance_path = os.path.join(project_root, "models", f"feature_importance_{target}.csv")
+    importance_df = pd.read_csv(importance_path)
     top_features = importance_df['feature'].head(sarimax_top_n).tolist()
 
     X_train_ts_reduced = X_train_ts[top_features]
@@ -60,13 +60,15 @@ def train_ensemble_single_target(start_year, target, xgb_weight=0.6, sarimax_top
         xgb_weight=xgb_weight
     )
 
-    os.makedirs("models/ensemble", exist_ok=True)
-    with open(f"models/ensemble/xgb_model_{''.join([c for c in target if c.isupper()])}.pkl", "wb") as f:
+    models_dir = os.path.join(project_root, "models", "ensemble")
+    os.makedirs(models_dir, exist_ok=True)
+    
+    with open(os.path.join(models_dir, f"xgb_model_{''.join([c for c in target if c.isupper()])}.pkl"), "wb") as f:
         pickle.dump(xgb_model, f)
-    with open(f"models/ensemble/sarimax_model_{''.join([c for c in target if c.isupper()])}.pkl", "wb") as f:
+    with open(os.path.join(models_dir, f"sarimax_model_{''.join([c for c in target if c.isupper()])}.pkl"), "wb") as f:
         pickle.dump(sarimax_model, f)
 
-    print(f"\n✅ Ensemble training complete for target: {target}\n")
+    print(f"\nEnsemble training complete for target: {target}\n")
     return xgb_model, sarimax_model, metrics_xgb, ensemble_metrics
 
 

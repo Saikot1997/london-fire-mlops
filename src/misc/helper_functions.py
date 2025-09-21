@@ -4,9 +4,10 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 import warnings
 warnings.filterwarnings('ignore')
 
+
 TARGET = 'AttendanceTimeSeconds' # 'TravelTimeSeconds'
 
-def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
+def prepare_time_series_data2(X_data, y_data, date_column='DateOfCall_dt'):
     """Prepare data for SARIMAX model with datetime index (date already in datetime format)"""
     print("Preparing and cleaning time series data for SARIMAX...")
     
@@ -28,7 +29,7 @@ def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
         # replace infinite values with NaN
         X_ts[numeric_cols] = X_ts[numeric_cols].replace([np.inf, -np.inf], np.nan)
         # forward fill then backward fill for time series continuity
-        X_ts[numeric_cols] = X_ts[numeric_cols].fillna(method='ffill').fillna(method='bfill')
+        X_ts[numeric_cols] = X_ts[numeric_cols].ffill().bfill()
         # cleanup with median for any remaining NaNs
         for col in numeric_cols:
             if X_ts[col].isnull().any():
@@ -40,7 +41,7 @@ def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
     # Clean target variable
     if y_ts.isnull().any():
         print("  Cleaning target variable...")
-        y_ts = y_ts.fillna(method='ffill').fillna(method='bfill')
+        y_ts = y_ts.ffill().bfill()
         if y_ts.isnull().any():
             y_ts = y_ts.fillna(y_ts.median())
 
@@ -58,9 +59,36 @@ def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
     
     return X_ts, y_ts
 
+def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
+    """Prepare data for SARIMAX model with datetime index"""
+    print("Preparing and cleaning time series data for SARIMAX...")
+    
+    X_ts = X_data.copy()
+    X_ts = X_ts.set_index(date_column)
+    y_ts = pd.Series(y_data.iloc[:, 0].values, index=X_ts.index, name=TARGET)
+    
+    # Simple, robust data cleaning
+    numeric_cols = X_ts.select_dtypes(include=[np.number]).columns
+    
+    # Replace infinite values with NaN, then fill with median
+    for col in numeric_cols:
+        X_ts[col] = X_ts[col].replace([np.inf, -np.inf], np.nan)
+        median_val = X_ts[col].median()
+        if pd.isna(median_val):
+            median_val = 0
+        X_ts[col] = X_ts[col].fillna(median_val)
+    
+    # Clean target variable
+    y_ts = y_ts.replace([np.inf, -np.inf], np.nan)
+    y_ts = y_ts.fillna(y_ts.median())
+    
+    print("Data cleaning completed successfully")
+    return X_ts, y_ts
+
 
 def train_sarimax_model(X_train_ts, y_train_ts,  max_features=10):
     print("Training SARIMAX model...")
+    
     # Select top features for SARIMAX (to avoid overfitting)
     numeric_features = X_train_ts.select_dtypes(include=[np.number]).columns
 

@@ -4,7 +4,7 @@ import numpy as np
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.preprocessing import LabelEncoder
 
-START_YEAR = 2021
+START_YEAR = 2023
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
 TARGET = target_columns[0]
 processed_data_path = "data/processed/"

@@ -60,7 +60,7 @@ def train_xgb(START_YEAR, TARGET):
     # Train XGBoost
     # -----------------------------
     model = xgb.XGBRegressor(
-        n_estimators=3000,
+        n_estimators=1000,
         eval_metric='rmse',
         **params
     )
