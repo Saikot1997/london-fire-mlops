@@ -126,16 +126,16 @@ warnings.filterwarnings('ignore')
 with open('{temp_file}', 'rb') as f:
     X_train_ts, y_train_ts, max_features = pickle.load(f)
 
-if len(X_train_ts) > 20000:
-    X_train_ts = X_train_ts.tail(20000)
-    y_train_ts = y_train_ts.tail(20000)
+if len(X_train_ts) > 50000:
+    X_train_ts = X_train_ts.tail(50000)
+    y_train_ts = y_train_ts.tail(50000)
 
 numeric_features = X_train_ts.select_dtypes(include=['number']).columns
 exog_features = numeric_features[:max_features]
 X_exog = X_train_ts[exog_features]
 
 model = SARIMAX(y_train_ts, exog=X_exog, order=(1,0,1), seasonal_order=(1,0,1,7))
-fitted = model.fit(disp=False, maxiter=50)
+fitted = model.fit(disp=False, maxiter=100)
 
 with open('{temp_file}.out', 'wb') as f:
     pickle.dump((fitted, list(exog_features)), f)
@@ -148,7 +148,7 @@ with open('{temp_file}.out', 'wb') as f:
             [python_executable, '-c', code],
             capture_output=True,
             text=True,
-            timeout=300,
+            timeout=3600,
             env=env,
             cwd=temp_dir  # Set working directory
         )

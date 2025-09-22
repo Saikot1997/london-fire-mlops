@@ -9,7 +9,7 @@ from mlflow_helpers import log_and_register_xgb_model
 
 processed_data_path = "data/processed/"
 
-def train_xgb(START_YEAR, TARGET, n_estimators=1000):
+def train_xgb(START_YEAR, TARGET, n_estimators=2000):
     print(f"\nTraining XGBoost for {TARGET}")
 
     # -----------------------------

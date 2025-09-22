@@ -1,13 +1,13 @@
 {
   "LFB Incident data from 2018 onwards.csv": {
-    "last_checked": "2025-09-22T06:00:02.818697",
+    "last_checked": "2025-09-22T09:06:53.961650",
     "status": "no_change",
     "error": "[Errno 2] No such file or directory: 'data/raw/LFB Incident data from 2018 onwards.csv.tmp'"
   },
   "LFB Mobilisation data from 2025.csv": {
-    "last_updated": "2025-09-21T17:53:12.226556",
-    "last_checked": "2025-09-22T06:00:02.818697",
+    "last_updated": "2025-09-22T09:06:53.961650",
+    "last_checked": "2025-09-22T09:06:53.961650",
     "hash": "ca9f0eccf606bdcfeb4274738291440c",
-    "status": "no_change"
+    "status": "updated"
   }
 }
