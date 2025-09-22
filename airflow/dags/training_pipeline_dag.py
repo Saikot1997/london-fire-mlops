@@ -3,6 +3,8 @@ from airflow import DAG
 from airflow.operators.python import PythonOperator
 import os
 from dotenv import load_dotenv
+import logging
+logging.getLogger("mlflow").setLevel(logging.WARNING)
 
 load_dotenv()
 
@@ -114,18 +116,18 @@ prep_task = PythonOperator(
 )
 
 
-
 lgbm_task = PythonOperator(
     task_id='train_lgbm',
     python_callable=train_lgbm,
     dag=dag,
 )
 
-# ensemble_task = PythonOperator(
-#     task_id='train_ensemble',
-#     python_callable=train_ensemble,
-#     dag=dag,
-# )
+ensemble_task = PythonOperator(
+    task_id='train_ensemble',
+    python_callable=train_ensemble,
+    dag=dag,
+    execution_timeout=timedelta(minutes=45)
+)
 
 register_task = PythonOperator(
     task_id='register_best_model',
@@ -139,4 +141,4 @@ predict_task = PythonOperator(
     dag=dag,
 )
 
-prep_task >> lgbm_task >> register_task >> predict_task
+prep_task >> [lgbm_task, ensemble_task] >> register_task >> predict_task

@@ -32,7 +32,7 @@ def train_ensemble_single_target(start_year, target, xgb_weight=0.6, sarimax_top
     y_test = pd.read_csv(f"{processed_data_path}/y_test_{start_year}_{suffix}.csv")
 
     # Train XGB
-    xgb_model, metrics_xgb = train_xgb(start_year, target)
+    xgb_model, metrics_xgb = train_xgb(start_year, target,n_estimators=100)
 
     # Prepare SARIMAX data (keep date column)
     X_train_ts, y_train_ts = prepare_time_series_data(X_train_full, y_train)

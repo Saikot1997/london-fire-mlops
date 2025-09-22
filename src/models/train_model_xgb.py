@@ -9,7 +9,7 @@ from mlflow_helpers import log_and_register_xgb_model
 
 processed_data_path = "data/processed/"
 
-def train_xgb(START_YEAR, TARGET):
+def train_xgb(START_YEAR, TARGET, n_estimators=1000):
     print(f"\nTraining XGBoost for {TARGET}")
 
     # -----------------------------
@@ -60,7 +60,7 @@ def train_xgb(START_YEAR, TARGET):
     # Train XGBoost
     # -----------------------------
     model = xgb.XGBRegressor(
-        n_estimators=1000,
+        n_estimators=n_estimators,
         eval_metric='rmse',
         **params
     )
