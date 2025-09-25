@@ -82,7 +82,7 @@ def main(START_YEAR):
 
     df=get_distance_estimates(df, stations, postcodes, sample_df)
 
-    #-----FEATURE ENGINEERING------
+    # FEATURE ENGINEERING
     ## considering data only from incl. 2021
     df = df[df['CalYear'] >= START_YEAR].reset_index(drop=True)
 

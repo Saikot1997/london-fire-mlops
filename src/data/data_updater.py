@@ -13,8 +13,9 @@ def get_file_hash(filepath):
         return hashlib.md5(f.read()).hexdigest()
 
 def download_file(url, filepath):
-    """Download file from URL to local path"""
-    response = requests.get(url, stream=True)
+    """Download file from URL to local path with timeout"""
+    headers = {'User-Agent': 'Mozilla/5.0 (compatible)'}
+    response = requests.get(url, stream=True, timeout=30, headers=headers)
     response.raise_for_status()
     
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
@@ -41,8 +42,7 @@ def check_and_update_data(data_path="data/raw/", log_path="data/logs/update_log.
     Check for data updates and download if needed
     Returns: True if any data was updated, False if no updates
     """
-    
-    # TODO: Replace these with actual London Data Store URLs
+    # Known working URLs
     urls = {
         "LFB Incident data from 2018 onwards.csv": "https://data.london.gov.uk/download/e26c8de5-3cdc-40e7-af62-1cabefa00038/f5066d66-c7a3-415f-9629-026fbda61822/LFB%20Incident%20data%20from%202018%20onwards.csv",
         "LFB Mobilisation data from 2025.csv": "https://data.london.gov.uk/download/c9a13535-f519-4a34-be92-99f5e90ff945/7d5b4e2f-3ddb-48b9-8a4d-bf86bdf6a4ef/LFB%20Mobilisation%20data%20from%202025.csv"

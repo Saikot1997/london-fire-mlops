@@ -12,9 +12,7 @@ processed_data_path = "data/processed/"
 def train_xgb(START_YEAR, TARGET, n_estimators=2000):
     print(f"\nTraining XGBoost for {TARGET}")
 
-    # -----------------------------
     # Load Data
-    # -----------------------------
     suffix = "ATS" if TARGET == "AttendanceTimeSeconds" else "TTS"
     X_train = pd.read_csv(f"{processed_data_path}X_train_{START_YEAR}_{suffix}.csv")
     y_train = pd.read_csv(f"{processed_data_path}y_train_{START_YEAR}_{suffix}.csv").iloc[:, 0]
@@ -24,9 +22,7 @@ def train_xgb(START_YEAR, TARGET, n_estimators=2000):
     X_train = X_train.drop(columns=['DateOfCall_dt'], errors='ignore')
     X_test = X_test.drop(columns=['DateOfCall_dt'], errors='ignore')
 
-    # -----------------------------
     # XGBoost parameters (converted from LightGBM)
-    # -----------------------------
     params = {
         'objective': 'reg:squarederror',
         'max_depth': 5,                  # Equivalent to controlling complexity (default: 6)
@@ -41,9 +37,7 @@ def train_xgb(START_YEAR, TARGET, n_estimators=2000):
         'verbosity': 1
     }
 
-    # -----------------------------
     # Parameter grid (for later use)
-    # -----------------------------
     """
     param_grid = {
         'max_depth': [4, 5, 6],
@@ -56,9 +50,7 @@ def train_xgb(START_YEAR, TARGET, n_estimators=2000):
     }
     """
 
-    # -----------------------------
-    # Train XGBoost
-    # -----------------------------
+    # Train XGBoost model
     model = xgb.XGBRegressor(
         n_estimators=n_estimators,
         eval_metric='rmse',
@@ -77,26 +69,20 @@ def train_xgb(START_YEAR, TARGET, n_estimators=2000):
     rmse = np.sqrt(mean_squared_error(y_test, y_pred))
     print(f"RMSE for {TARGET}: {rmse:.4f}")
 
-    # -----------------------------
     # Feature importance
-    # -----------------------------
     importance = pd.DataFrame({
         'feature': X_train.columns,
         'importance': model.feature_importances_
     }).sort_values('importance', ascending=False)
 
-    # -----------------------------
     # Save locally
-    # -----------------------------
     os.makedirs("models", exist_ok=True)
     model_path = f"models/xgb_model_{''.join([c for c in TARGET if c.isupper()])}.pkl"
     with open(model_path, 'wb') as f:
         pickle.dump(model, f)
     importance.to_csv(f"models/feature_importance_{TARGET}.csv", index=False)
 
-    # -----------------------------
     # Log & register via mlops.py
-    # -----------------------------
     metrics = log_and_register_xgb_model(model, X_test, y_test, TARGET, importance)
 
     return model, metrics
