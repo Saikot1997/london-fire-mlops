@@ -27,15 +27,11 @@ class TrainingRequest(BaseModel):
     target: str = "AttendanceTimeSeconds"
 
 
-class PredictionRequestRow(BaseModel):
+class PredictionRequest(BaseModel):
     target: str = "AttendanceTimeSeconds"
-    row_index: int
-
-
-class BulkPredictionRequest(BaseModel):
     start_year: int = 2023
-    target: str = "AttendanceTimeSeconds"
-    sample_size: int = 10000
+    max_predictions: int = 100
+    store_results: bool = True
 
 
 def get_db_connection():
@@ -97,51 +93,60 @@ def train_travel_model(request: TrainingRequest):
         raise HTTPException(status_code=500, detail=f"Training failed: {str(e)}")
 
 
-@app.post("/predict/single")
-def predict_single(request: PredictionRequestRow):
+@app.post("/predict")
+async def generate_predictions(request: PredictionRequest):
+    """Unified prediction endpoint - generates predictions and optionally stores them"""
     try:
-        X_test = pd.read_csv("data/processed/X_test_2023_ATS.csv")
+        if request.target not in ["AttendanceTimeSeconds", "TravelTimeSeconds"]:
+            raise HTTPException(status_code=400, detail="Target must be 'AttendanceTimeSeconds' or 'TravelTimeSeconds'")
         
-        if request.row_index >= len(X_test) or request.row_index < 0:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Row index must be between 0 and {len(X_test)-1}"
-            )
-        
-        test_row = X_test.iloc[request.row_index:request.row_index+1]
-        test_row = test_row.drop(columns=['DateOfCall_dt'], errors='ignore')
-
-        model = load_production_model(request.target)
-        prediction = model.predict(test_row)[0]
-
-        return {
-            "row_index": request.row_index,
-            "predicted_time_seconds": float(prediction),
-            "predicted_time_minutes": round(float(prediction)/60, 2),
-            "input_data": X_test.iloc[request.row_index].to_dict()
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Prediction failed: {str(e)}")
-
-@app.post("/predict/bulk")
-async def generate_bulk_predictions(request: BulkPredictionRequest):
-    try:
+        # Use PredictionEngine for consistent, robust prediction generation
         engine = PredictionEngine()
-        results = engine.generate_and_store_predictions(
-            start_year=request.start_year,
-            target=request.target,
-            max_predictions=request.sample_size
-        )
         
-        return {
-            "status": "success",
-            "message": f"Generated {request.sample_size} predictions for {request.target}",
-            "metrics": results['metrics'],
-            "model_info": results['model_info'],
-            "storage_info": results['storage_info']
-        }
+        if request.store_results:
+            # Generate predictions and store in database (like old bulk endpoint)
+            results = engine.generate_and_store_predictions(
+                start_year=request.start_year,
+                target=request.target,
+                max_predictions=request.max_predictions
+            )
+            
+            return {
+                "status": "success",
+                "predictions_generated": results['data_info']['total_predictions'],
+                "predictions_stored": results['data_info']['stored_predictions'],
+                "model": f"{results['model_info']['name']} v{results['model_info']['version']}",
+                "performance": {
+                    "mae_seconds": round(results['metrics']['mae'], 2),
+                    "mae_minutes": round(results['metrics']['mae']/60, 2),
+                    "rmse_seconds": round(results['metrics']['rmse'], 2),
+                    "mape_percentage": round(results['metrics']['mape'], 2)
+                },
+                "storage_info": results['storage_info']
+            }
+        else:
+            # Generate predictions without storing (for quick testing)
+            results = engine.generate_predictions(
+                start_year=request.start_year,
+                target=request.target,
+                max_predictions=request.max_predictions
+            )
+            
+            return {
+                "status": "success", 
+                "predictions_generated": results['data_info']['total_predictions'],
+                "model": f"{results['model_info']['name']} v{results['model_info']['version']}",
+                "performance": {
+                    "mae_seconds": round(results['metrics']['mae'], 2),
+                    "mae_minutes": round(results['metrics']['mae']/60, 2),
+                    "rmse_seconds": round(results['metrics']['rmse'], 2),
+                    "mape_percentage": round(results['metrics']['mape'], 2)
+                },
+                "note": "Results not stored in database (store_results=false)"
+            }
+            
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Bulk prediction generation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Prediction generation failed: {str(e)}")
 
 @app.get("/predictions")
 async def get_latest_predictions(limit: int = 100):

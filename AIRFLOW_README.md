@@ -23,12 +23,13 @@ check_data_updates → prepare_data → run_training_pipeline → run_prediction
 2. `prepare_data` - Runs `prep_data.py` with conditional randomization based on data update status
 3. `run_training_pipeline` - Runs complete ensemble training via `run_training.py`
 4. `run_prediction` - Makes single predictions using trained models via `predict.py`
-5. `generate_and_store_predictions` - Generates bulk predictions and stores in SQLite database using `prediction_engine.py`
+5. `generate_and_store_predictions` - Generates bulk predictions using subprocess isolation to prevent hanging
 6. `log_completion` - Logs pipeline completion and key metrics
 
 **Key Features**:
-- **Database-backed predictions**: Stores ~1000 predictions per run in SQLite with comprehensive metrics
-- **Prediction engine integration**: Uses standalone `prediction_engine.py` for bulk prediction generation
+- **Subprocess isolation**: Prevents MLflow/Airflow hanging issues in prediction generation
+- **Database-backed predictions**: Stores predictions in SQLite with comprehensive metrics
+- **Prediction engine integration**: Uses `PredictionEngine` class for consistent predictions
 - **Rich prediction data**: Includes model info, accuracy metrics, and feature importance
 - **Continuous data growth**: Database accumulates prediction history for analysis trends
 
@@ -129,13 +130,13 @@ src/
 │   ├── make_dataset.py               # Process raw data
 │   └── prep_data.py                  # Create train/test splits (conditional randomization)
 ├── models/
-│   ├── prediction_engine.py          # Standalone prediction engine with database storage
+│   ├── prediction_engine.py          # MLflow prediction engine with database storage and subprocess support
 │   ├── run_training.py               # Unified training pipeline (XGB + SARIMAX + MLflow)
 │   ├── train_model_ensemble.py       # Ensemble training functions
 │   ├── predict.py                    # Make single predictions
 │   └── mlflow_helpers.py             # MLflow integration
 └── app/
-    └── main.py                       # Unified FastAPI with training and prediction endpoints
+    └── main.py                       # Simplified FastAPI with consolidated prediction endpoint
 
 data/sql/
 └── model_predictions.db              # SQLite database with prediction history
@@ -207,25 +208,25 @@ data/sql/
 
 ### API Monitoring
 ```bash
-# Start FastAPI server (separate terminal)
-cd src/app
-uvicorn main:app --reload --port 8000
+# Start FastAPI server (separate terminal, from project root)
+uvicorn src.app.main:app --host 0.0.0.0 --port 8000 --reload
 
 # Check system health
-curl http://localhost:8000/predictions/health
+curl http://localhost:8000/health
 
 # Get latest predictions with analysis
-curl http://localhost:8000/predictions/latest?limit=10
+curl http://localhost:8000/predictions?limit=10
 
 # Get comprehensive metrics
-curl http://localhost:8000/predictions/metrics/summary
+curl http://localhost:8000/metrics
 ```
 
 ### Key Changes Made:
 - **Unified DAG**: Combined data and training pipelines into single workflow
+- **Subprocess isolation**: Prevents Airflow hanging when running MLflow predictions
 - **Database-backed predictions**: Added SQLite storage for prediction history
-- **Prediction engine**: Standalone module for bulk prediction generation
-- **API integration**: FastAPI endpoints for accessing stored predictions
+- **Prediction engine**: Standalone module for bulk prediction generation with subprocess support
+- **Simplified API**: Consolidated FastAPI endpoints for easier maintenance
 - **6-task structure**: check_data → prep_data → training → prediction → store_predictions → logging
 - **Hourly execution**: Runs every hour to catch data updates and generate fresh predictions
 - **Rich prediction data**: Comprehensive metrics, model info, and feature importance stored

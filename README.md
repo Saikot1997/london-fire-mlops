@@ -21,24 +21,23 @@ Data Sources → Airflow Pipeline → MLflow Registry → FastAPI → Database
 ```
 
 **Key Components**:
-- **Airflow DAG**: `lfb_unified_pipeline` (hourly execution)
-- **Prediction Engine**: Standalone module for bulk predictions  
-- **API Server**: Unified FastAPI with training and prediction endpoints
-- **Database**: SQLite storage for prediction history and metrics
+- **Airflow DAG**: `lfb_unified_pipeline` (hourly execution with subprocess isolation)
+- **Prediction Engine**: Standalone module for bulk predictions with database storage
+- **API Server**: Simplified FastAPI with consolidated prediction endpoint
+- **Database**: SQLite storage for prediction history and model metrics
 
 ## API Endpoints
 
 ### Training Endpoints
-- `POST /train` - Train individual models
-- `POST /train_ensemble` - Train ensemble models
+- `POST /train/attendance` - Train AttendanceTimeSeconds model
+- `POST /train/travel` - Train TravelTimeSeconds model
 
-### Prediction Endpoints  
-- `POST /predict` - Single prediction with MLflow production models
-- `POST /predict_ensemble` - Single ensemble prediction
-- `POST /predictions/generate` - Generate bulk predictions and store in database
-- `GET /predictions/latest` - Get recent predictions with rich analysis
-- `GET /predictions/metrics/summary` - Comprehensive metrics and model performance
-- `GET /predictions/health` - System health and database status
+### Prediction Endpoints
+- `POST /predict` - Unified prediction endpoint (supports both targets, optional database storage)
+- `GET /predictions` - Retrieve recent predictions with analysis
+- `GET /metrics` - Comprehensive metrics and model performance summary
+- `GET /health` - System health and database connectivity status
+- `GET /models/info` - Current model information and availability
 
 ## Quick Start
 
@@ -47,6 +46,10 @@ Data Sources → Airflow Pipeline → MLflow Registry → FastAPI → Database
 # Clone repository
 git clone <repository-url>
 cd jul25_bmlops_london_fire
+
+# Create and activate conda environment
+conda create -n lfb-env python=3.11
+conda activate lfb-env
 
 # Install dependencies
 pip install -r requirements.txt
@@ -69,17 +72,19 @@ Access Airflow UI at: http://localhost:8080
 
 ### 3. Run FastAPI Server
 ```bash
+# Activate conda environment
+conda activate lfb-env
+
 # Start API server
-cd src/app
-uvicorn main:app --reload --port 8000
+uvicorn src.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
 Access API documentation at: http://localhost:8000/docs
 
 ### 4. Manual Model Training
 ```bash
-# Train ensemble models
-python src/models/run_training.py
+# Train models individually
+python src/models/train_model_xgb.py
 
 # Generate bulk predictions
 python src/models/prediction_engine.py
@@ -125,7 +130,7 @@ python src/models/prediction_engine.py
         ├── __init__.py    <- Makes src a Python module
         │
         ├── app/           <- FastAPI application
-        │   └── main.py    <- Unified API with training and prediction endpoints
+        │   └── main.py    <- Simplified API with consolidated prediction endpoint
         │
         ├── data/          <- Data processing and preparation scripts
         │   ├── data_updater.py    <- Check for new data from London Data Store
@@ -133,7 +138,7 @@ python src/models/prediction_engine.py
         │   └── prep_data.py       <- Train/test splitting with conditional randomization
         │
         ├── models/        <- Model training and prediction scripts
-        │   ├── prediction_engine.py    <- Standalone prediction engine with database storage
+        │   ├── prediction_engine.py    <- MLflow prediction engine with database storage
         │   ├── train_model_ensemble.py <- Ensemble model training (XGBoost + SARIMAX)
         │   ├── train_model_xgb.py      <- XGBoost model training
         │   ├── run_training.py         <- Unified training pipeline
@@ -182,9 +187,10 @@ Available from:
 - **Continuous updates** every hour via Airflow
 
 ### Production Features
-- **Model versioning** and automatic production deployment
+- **Model versioning** and automatic production deployment via MLflow
 - **Health monitoring** and system status endpoints
-- **Error handling** and robust logging throughout
+- **Subprocess isolation** preventing Airflow hanging issues
+- **Consolidated API** with simplified endpoint structure
 - **Scalable architecture** ready for container deployment
 
 ## Documentation
