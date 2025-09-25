@@ -1,12 +1,14 @@
+import resource
 import pandas as pd
 import numpy as np
 from statsmodels.tsa.statespace.sarimax import SARIMAX
 import warnings
 warnings.filterwarnings('ignore')
 
+
 TARGET = 'AttendanceTimeSeconds' # 'TravelTimeSeconds'
 
-def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
+def prepare_time_series_data2(X_data, y_data, date_column='DateOfCall_dt'):
     """Prepare data for SARIMAX model with datetime index (date already in datetime format)"""
     print("Preparing and cleaning time series data for SARIMAX...")
     
@@ -28,7 +30,7 @@ def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
         # replace infinite values with NaN
         X_ts[numeric_cols] = X_ts[numeric_cols].replace([np.inf, -np.inf], np.nan)
         # forward fill then backward fill for time series continuity
-        X_ts[numeric_cols] = X_ts[numeric_cols].fillna(method='ffill').fillna(method='bfill')
+        X_ts[numeric_cols] = X_ts[numeric_cols].ffill().bfill()
         # cleanup with median for any remaining NaNs
         for col in numeric_cols:
             if X_ts[col].isnull().any():
@@ -40,7 +42,7 @@ def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
     # Clean target variable
     if y_ts.isnull().any():
         print("  Cleaning target variable...")
-        y_ts = y_ts.fillna(method='ffill').fillna(method='bfill')
+        y_ts = y_ts.ffill().bfill()
         if y_ts.isnull().any():
             y_ts = y_ts.fillna(y_ts.median())
 
@@ -58,28 +60,114 @@ def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
     
     return X_ts, y_ts
 
+def prepare_time_series_data(X_data, y_data, date_column='DateOfCall_dt'):
+    """Prepare data for SARIMAX model with datetime index"""
 
-def train_sarimax_model(X_train_ts, y_train_ts,  max_features=10):
-    print("Training SARIMAX model...")
-    # Select top features for SARIMAX (to avoid overfitting)
-    numeric_features = X_train_ts.select_dtypes(include=[np.number]).columns
+    
+    X_ts = X_data.copy()
+    X_ts = X_ts.set_index(date_column)
+    y_ts = pd.Series(y_data.iloc[:, 0].values, index=X_ts.index, name=TARGET)
+    
+    # Simple, robust data cleaning
+    numeric_cols = X_ts.select_dtypes(include=[np.number]).columns
+    
+    # Replace infinite values with NaN, then fill with median
+    for col in numeric_cols:
+        X_ts[col] = X_ts[col].replace([np.inf, -np.inf], np.nan)
+        median_val = X_ts[col].median()
+        if pd.isna(median_val):
+            median_val = 0
+        X_ts[col] = X_ts[col].fillna(median_val)
+    
+    # Clean target variable
+    y_ts = y_ts.replace([np.inf, -np.inf], np.nan)
+    y_ts = y_ts.fillna(y_ts.median())
+    
+    print("Data cleaning completed successfully")
+    return X_ts, y_ts
 
-    exog_features = numeric_features[:max_features] if len(numeric_features) > max_features else numeric_features
+# Global callback function (can be pickled)
+def sarimax_progress_callback(params):
+    # Use a simple counter approach
+    if not hasattr(sarimax_progress_callback, 'count'):
+        sarimax_progress_callback.count = 0
+    sarimax_progress_callback.count += 1
     
-    X_exog = X_train_ts[exog_features]
+    if sarimax_progress_callback.count % 1 == 0:
+        print(f"SARIMAX iteration {sarimax_progress_callback.count}")
+
+def train_sarimax_model(X_train_ts, y_train_ts, max_features=5):
+    import subprocess
+    import pickle
+    import tempfile
+    import os
+    import sys
     
-    # Simple SARIMAX model
-    sarimax_model = SARIMAX(
-        y_train_ts,
-        exog=X_exog,
-        order=(1, 0, 1),           # ARIMA order (p,d,q)
-        #order=(2, 1, 2),
-        seasonal_order=(1, 0, 1, 7), # Weekly pattern but no seasonal differencing
-        trend='c',
-        enforce_stationarity=False,
-        enforce_invertibility=False
-    )
-    sarimax_fitted = sarimax_model.fit(disp=False)
+    print("Training SARIMAX model via subprocess...")
     
-    print("SARIMAX model trained successfully!")
+    # Save data to temp files with absolute path
+    temp_dir = os.environ.get('AIRFLOW_TMP_DIR', tempfile.gettempdir())
+    temp_file = os.path.join(temp_dir, f'sarimax_data_{os.getpid()}.pkl')
+    
+    with open(temp_file, 'wb') as f:
+        pickle.dump((X_train_ts, y_train_ts, max_features), f)
+    
+    # Use the same Python executable that's running this code
+    python_executable = sys.executable
+    print(f"Using Python: {python_executable}")
+    
+    # Simpler subprocess code
+    code = f"""
+import pickle
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+import warnings
+warnings.filterwarnings('ignore')
+
+with open('{temp_file}', 'rb') as f:
+    X_train_ts, y_train_ts, max_features = pickle.load(f)
+
+if len(X_train_ts) > 50000:
+    X_train_ts = X_train_ts.tail(50000)
+    y_train_ts = y_train_ts.tail(50000)
+
+numeric_features = X_train_ts.select_dtypes(include=['number']).columns
+exog_features = numeric_features[:max_features]
+X_exog = X_train_ts[exog_features]
+
+model = SARIMAX(y_train_ts, exog=X_exog, order=(1,0,1), seasonal_order=(1,0,1,7))
+fitted = model.fit(disp=False, maxiter=100)
+
+with open('{temp_file}.out', 'wb') as f:
+    pickle.dump((fitted, list(exog_features)), f)
+"""
+    
+    try:
+        # Run with explicit environment
+        env = os.environ.copy()
+        result = subprocess.run(
+            [python_executable, '-c', code],
+            capture_output=True,
+            text=True,
+            timeout=3600,
+            env=env,
+            cwd=temp_dir  # Set working directory
+        )
+        
+        if result.returncode != 0:
+            print(f"Subprocess failed with: {result.stderr}")
+            raise RuntimeError("SARIMAX training failed in subprocess")
+        
+        # Load results
+        with open(f'{temp_file}.out', 'rb') as f:
+            sarimax_fitted, exog_features = pickle.load(f)
+        
+        print("SARIMAX subprocess completed successfully")
+        
+    finally:
+        # Always cleanup
+        if os.path.exists(temp_file):
+            os.unlink(temp_file)
+        if os.path.exists(f'{temp_file}.out'):
+            os.unlink(f'{temp_file}.out')
+    
     return sarimax_fitted, exog_features

@@ -178,13 +178,10 @@ def main(start_year=START_YEAR, target=TARGET):
         raise ValueError("TARGET must be either 'AttendanceTimeSeconds' or 'TravelTimeSeconds'")
     
     # Prepare time series data
-    print("Preparing time series data...")
     X_test_ts, y_test_ts = prepare_time_series_data(X_test, y_test)
-    print(f"✓ Test data shape: X={X_test_ts.shape}, y={y_test_ts.shape}")
     
     # Load SARIMAX model
     model_path = f"models/{SARIMAX_MODEL_NAME}"
-    print(f"Loading SARIMAX model from: {model_path}")
     
     try:
         with open(model_path, 'rb') as f:

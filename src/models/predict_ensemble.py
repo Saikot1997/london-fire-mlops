@@ -11,7 +11,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 from src.misc.helper_functions import prepare_time_series_data
 
 XGB_WEIGHT = 0.6  # Weight for XGBoost in the ensemble
-START_YEAR = 2021
+START_YEAR = 2023
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
 TARGET = target_columns[0]
 processed_data_path = "data/processed/"

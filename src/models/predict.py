@@ -5,7 +5,7 @@ import json
 import pickle
 import numpy as np
 
-START_YEAR = 2021
+START_YEAR = 2023
 target_columns = ['AttendanceTimeSeconds', 'TravelTimeSeconds']
 TARGET = target_columns[0]
 processed_data_path = "data/processed/"

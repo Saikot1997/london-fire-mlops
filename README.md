@@ -1,69 +1,196 @@
-Project Name
+# London Fire Brigade Response Time Prediction
 ==============================
 
-This project is a starting Pack for MLOps projects based on the subject "movie_recommandation". It's not perfect so feel free to make some modifications on it.
+An MLOps project for predicting London Fire Brigade response times using machine learning with automated pipelines, model tracking, and API deployment.
 
-Project Organization
+## Project Overview
+
+This project predicts fire brigade response times (AttendanceTimeSeconds and TravelTimeSeconds) using:
+- **Ensemble ML Models**: XGBoost + SARIMAX combination
+- **Automated ML Pipeline**: Apache Airflow orchestration  
+- **Model Management**: MLflow tracking and registry
+- **Real-time API**: FastAPI with database-backed predictions
+- **Continuous Training**: Hourly model updates with data change detection
+
+## System Architecture
+
+```
+Data Sources → Airflow Pipeline → MLflow Registry → FastAPI → Database
+     ↓              ↓                    ↓           ↓         ↓
+  Raw Data → [Process|Train|Predict] → Models → Endpoints → SQLite
+```
+
+**Key Components**:
+- **Airflow DAG**: `lfb_unified_pipeline` (hourly execution)
+- **Prediction Engine**: Standalone module for bulk predictions  
+- **API Server**: Unified FastAPI with training and prediction endpoints
+- **Database**: SQLite storage for prediction history and metrics
+
+## API Endpoints
+
+### Training Endpoints
+- `POST /train` - Train individual models
+- `POST /train_ensemble` - Train ensemble models
+
+### Prediction Endpoints  
+- `POST /predict` - Single prediction with MLflow production models
+- `POST /predict_ensemble` - Single ensemble prediction
+- `POST /predictions/generate` - Generate bulk predictions and store in database
+- `GET /predictions/latest` - Get recent predictions with rich analysis
+- `GET /predictions/metrics/summary` - Comprehensive metrics and model performance
+- `GET /predictions/health` - System health and database status
+
+## Quick Start
+
+### 1. Setup Environment
+```bash
+# Clone repository
+git clone <repository-url>
+cd jul25_bmlops_london_fire
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Set environment variables
+echo "PROJECT_ROOT=$(pwd)" > .env
+```
+
+### 2. Setup Airflow Pipeline
+```bash
+# Configure Airflow
+export AIRFLOW_HOME=$(pwd)/airflow
+airflow db migrate
+
+# Start Airflow (development mode)
+airflow standalone
+```
+
+Access Airflow UI at: http://localhost:8080
+
+### 3. Run FastAPI Server
+```bash
+# Start API server
+cd src/app
+uvicorn main:app --reload --port 8000
+```
+
+Access API documentation at: http://localhost:8000/docs
+
+### 4. Manual Model Training
+```bash
+# Train ensemble models
+python src/models/run_training.py
+
+# Generate bulk predictions
+python src/models/prediction_engine.py
+```
+
+## Project Organization
 ------------
 
     ├── LICENSE
     ├── README.md          <- The top-level README for developers using this project.
-    ├── data
-    │   ├── external       <- Data from third party sources.
-    │   ├── interim        <- Intermediate data that has been transformed.
-    │   ├── processed      <- The final, canonical data sets for modeling.
-    │   └── raw            <- The original, immutable data dump.
+    ├── AIRFLOW_README.md  <- Detailed Airflow pipeline documentation
+    ├── requirements.txt   <- Python dependencies for the analysis environment
+    ├── setup_airflow_connection.py <- Airflow database setup script
     │
-    ├── logs               <- Logs from training and predicting
+    ├── airflow/           <- Airflow configuration and DAGs
+    │   ├── airflow.cfg    <- Airflow configuration
+    │   ├── dags/          <- Airflow DAG files
+    │   │   └── lfb_unified_pipeline.py <- Main ML pipeline DAG
+    │   └── logs/          <- Airflow execution logs
     │
-    ├── models             <- Trained and serialized models, model predictions, or model summaries
+    ├── data/
+    │   ├── logs/          <- Data update tracking logs
+    │   ├── misc/          <- Supporting data (stations, postcodes, distances)
+    │   ├── processed/     <- Clean, ML-ready datasets and train/test splits
+    │   ├── raw/           <- Original London Fire Brigade data
+    │   └── sql/           <- SQLite databases (predictions, cleaned data)
     │
-    ├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-    │                         the creator's initials, and a short `-` delimited description, e.g.
-    │                         `1.0-jqp-initial-data-exploration`.
+    ├── models/            <- Trained models, feature importance, and scores
+    │   ├── ensemble/      <- Ensemble model artifacts
+    │   └── scores/        <- Model evaluation metrics
     │
-    ├── references         <- Data dictionaries, manuals, and all other explanatory materials.
+    ├── mlruns/            <- MLflow tracking data and model registry
     │
-    ├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-    │   └── figures        <- Generated graphics and figures to be used in reporting
+    ├── notebooks/         <- Jupyter notebooks for data exploration and modeling
+    │   ├── Data_engineering.ipynb    <- Data processing exploration
+    │   ├── Data_merge.ipynb          <- Data merging and cleaning
+    │   └── lightGBM-modeling.ipynb  <- Model development
     │
-    ├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-    │                         generated with `pip freeze > requirements.txt`
+    ├── reports/           <- Generated analysis, metrics, and visualizations
+    │   └── figures/       <- Generated graphics and model evaluation plots
     │
-    ├── src                <- Source code for use in this project.
-    │   ├── __init__.py    <- Makes src a Python module
-    │   │
-    │   ├── data           <- Scripts to download or generate data
-    │   │   └── make_dataset.py
-    │   │
-    │   ├── features       <- Scripts to turn raw data into features for modeling
-    │   │   └── build_features.py
-    │   │
-    │   ├── models         <- Scripts to train models and then use trained models to make
-    │   │   │                 predictions
-    │   │   ├── predict.py
-    │   │   └── train_model.py
-    │   │
-    │   ├── visualization  <- Scripts to create exploratory and results oriented visualizations
-    │   │   └── visualize.py
-    │   └── config         <- Describe the parameters used in train_model.py and predict_model.py
+    └── src/               <- Source code for the project
+        ├── __init__.py    <- Makes src a Python module
+        │
+        ├── app/           <- FastAPI application
+        │   └── main.py    <- Unified API with training and prediction endpoints
+        │
+        ├── data/          <- Data processing and preparation scripts
+        │   ├── data_updater.py    <- Check for new data from London Data Store
+        │   ├── make_dataset.py    <- Raw data processing and feature engineering
+        │   └── prep_data.py       <- Train/test splitting with conditional randomization
+        │
+        ├── models/        <- Model training and prediction scripts
+        │   ├── prediction_engine.py    <- Standalone prediction engine with database storage
+        │   ├── train_model_ensemble.py <- Ensemble model training (XGBoost + SARIMAX)
+        │   ├── train_model_xgb.py      <- XGBoost model training
+        │   ├── run_training.py         <- Unified training pipeline
+        │   ├── predict.py              <- Single prediction with trained models
+        │   ├── predict_ensemble.py     <- Ensemble prediction
+        │   └── mlflow_helpers.py       <- MLflow integration and model management
+        │
+        ├── features/      <- Feature engineering utilities
+        │   └── build_features.py
+        │
+        ├── misc/          <- Helper functions and utilities
+        │   └── helper_functions.py <- Time series preparation, SARIMAX training
+        │
+        └── visualization/ <- Visualization and reporting scripts
+            └── visualize.py
 
 --------
 
+## Data Requirements
+
+To run the pipeline, ensure your `data/raw/` directory contains:
+- **data/raw/LFB Incident data from 2018 onwards.csv**
+- **data/raw/LFB Mobilisation data from 2021 - 2024.csv** 
+- **data/raw/LFB Mobilisation data from 2025.csv**
+- **data/raw/Metadata.xlsx**
+- **data/misc/stations_complete.json**
+- **data/misc/postcodes_complete.json**
+- **data/misc/incident_coords_dists_mid.csv**
+
+Available from:
+- [London Fire Brigade Mobilisation Records](https://data.london.gov.uk/dataset/london-fire-brigade-mobilisation-records/)
+- [London Fire Brigade Incident Records](https://data.london.gov.uk/dataset/london-fire-brigade-incident-records/)
+
+## Key Features
+
+### Automated ML Pipeline
+- **Hourly execution** with data change detection
+- **Smart train/test splitting** with conditional randomization
+- **Ensemble model training** (XGBoost + SARIMAX)
+- **MLflow integration** for model tracking and registry
+
+### Prediction System
+- **Bulk prediction generation** with ~1000 predictions per run
+- **Database storage** in SQLite with comprehensive metrics
+- **Rich API responses** with batch analysis and individual prediction details
+- **Continuous updates** every hour via Airflow
+
+### Production Features
+- **Model versioning** and automatic production deployment
+- **Health monitoring** and system status endpoints
+- **Error handling** and robust logging throughout
+- **Scalable architecture** ready for container deployment
+
+## Documentation
+
+- **[Airflow Pipeline Guide](AIRFLOW_README.md)** - Detailed pipeline setup and monitoring
+- **API Documentation** - Available at `/docs` when running FastAPI server
+- **Model Documentation** - See MLflow experiments at `http://localhost:5000`
+
 <p><small>Project based on the <a target="_blank" href="https://drivendata.github.io/cookiecutter-data-science/">cookiecutter data science project template</a>. #cookiecutterdatascience</small></p>
-
-
-To run the first make_dataset.py script
-- Your data/ raw directory must contain current files:
-  - data/raw/LFB Incident data from 2018 onwards.csv
-  - data/raw/LFB Mobilisation data from 2021 - 2024.csv
-  - data/raw/LFB Mobilisation data from 2025.csv
-  - data/raw/Metadata.xlsx
-  - data/misc/stations_complete.json *
-  - data/misc/postcodes_complete.json *
-  - data/misc/incident_coords_dists_mid.csv *
-
-available here:
-https://data.london.gov.uk/dataset/london-fire-brigade-mobilisation-records/
-https://data.london.gov.uk/dataset/london-fire-brigade-incident-records/
-

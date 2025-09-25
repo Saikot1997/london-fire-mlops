@@ -8,6 +8,8 @@ import sys
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from src.misc.helper_functions import prepare_time_series_data
 from mlflow.models.signature import infer_signature
+import logging
+logging.getLogger("mlflow").setLevel(logging.WARNING)
 
 EXPERIMENT_NAME = "LondonFire_BestModel"
 
@@ -83,59 +85,133 @@ class EnsembleModel(pyfunc.PythonModel):
         ensemble_result = (self.xgb_weight * xgb_preds) + ((1 - self.xgb_weight) * sarimax_preds)
         return np.asarray(ensemble_result)
 
-
 def log_and_register_ensemble_model(xgb_model, sarimax_model, sarimax_features, X_test, y_test, TARGET, xgb_weight=0.6):
     """
     Logs ensemble model to MLflow and registers production if best.
     """
+    import os
+    import sys
+    import subprocess
+    import pickle
+    import tempfile
+    import numpy as np
+    
     mlflow.set_experiment(EXPERIMENT_NAME)
     model_name = f"FirePredictionModel_{TARGET}"
     os.makedirs("models", exist_ok=True)
 
+    # Always create the ensemble object
     ensemble = EnsembleModel(xgb_model, sarimax_model, sarimax_features, xgb_weight=xgb_weight)
-
-    # Process data and get predictions FIRST
-    X_test_ts, y_test_ts = prepare_time_series_data(X_test, y_test)
-    y_pred = ensemble.predict(None, X_test_ts)
     
-    # Convert to arrays for metrics
-    if isinstance(y_pred, np.ndarray):
-        y_pred_array = y_pred.flatten()
-    else:
-        y_pred_array = np.asarray(y_pred).flatten()
+    # Prepare input example
+    input_example = X_test.head(1).copy()
+    input_example = input_example.drop(columns=['DateOfCall_dt'], errors='ignore')
+    
+    # Get predictions for metrics
+    if os.environ.get('AIRFLOW_CTX_DAG_ID'):
+        print("Running in Airflow - getting ensemble predictions via subprocess")
         
+        # Get XGB predictions directly
+        X_test_no_date = X_test.drop(columns=['DateOfCall_dt'], errors='ignore')
+        xgb_pred = xgb_model.predict(X_test_no_date)
+        
+        # Get SARIMAX predictions via subprocess
+        temp_file = tempfile.mktemp(suffix='.pkl')
+        
+        # Ensure X_test has the right features for SARIMAX
+        X_test_for_sarimax = X_test[sarimax_features] if all(f in X_test.columns for f in sarimax_features) else X_test_no_date[sarimax_features]
+        
+        with open(temp_file, 'wb') as f:
+            pickle.dump((sarimax_model, X_test_for_sarimax), f)
+        
+        code = f"""
+import pickle
+import warnings
+warnings.filterwarnings('ignore')
+
+with open('{temp_file}', 'rb') as f:
+    sarimax_model, X_exog = pickle.load(f)
+
+try:
+    # SARIMAX forecast needs the exogenous variables
+    sarimax_pred = sarimax_model.forecast(steps=len(X_exog), exog=X_exog)
+    
+    # Convert to array
+    if hasattr(sarimax_pred, 'values'):
+        sarimax_pred = sarimax_pred.values
+    
+    with open('{temp_file}.out', 'wb') as f:
+        pickle.dump(sarimax_pred, f)
+except Exception as e:
+    print(f"Error: {{e}}")
+    import sys
+    sys.exit(1)
+"""
+        
+        try:
+            result = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60)
+            
+            if result.returncode == 0 and os.path.exists(f'{temp_file}.out'):
+                with open(f'{temp_file}.out', 'rb') as f:
+                    sarimax_pred = pickle.load(f)
+                # Real ensemble predictions
+                y_pred_array = (xgb_weight * xgb_pred) + ((1 - xgb_weight) * sarimax_pred)
+                print("Got full ensemble predictions")
+            else:
+                print(f"SARIMAX subprocess failed: {result.stderr}")
+                print("Using XGB only for metrics")
+                y_pred_array = xgb_pred
+        finally:
+            if os.path.exists(temp_file):
+                os.unlink(temp_file)
+            if os.path.exists(f'{temp_file}.out'):
+                os.unlink(f'{temp_file}.out')
+            
+    else:
+        # Full ensemble predictions locally
+        X_test_ts, y_test_ts = prepare_time_series_data(X_test, y_test)
+        y_pred = ensemble.predict(None, X_test_ts)
+        y_pred_array = np.asarray(y_pred).flatten()
+    
+    # Calculate real metrics
     if hasattr(y_test, 'values'):
         y_test_array = y_test.values.flatten()
     else:
         y_test_array = np.asarray(y_test).flatten()
-
-    with mlflow.start_run(run_name=f"Ensemble_{TARGET}") as run:
-        # NOW create signature and input example with existing data
-        from mlflow.models.signature import infer_signature
-        input_example = X_test_ts.head(1)
-        signature = infer_signature(X_test_ts, y_pred_array)
-
-        # Log ensemble with signature
-        mlflow.pyfunc.log_model(
-            name="model", 
-            python_model=ensemble, 
-            registered_model_name=model_name,
-            signature=signature,
-            input_example=input_example
-        )
-
-        # Calculate metrics with the arrays we already have
-        min_length = min(len(y_test_array), len(y_pred_array))
-        y_test_array = y_test_array[:min_length]
-        y_pred_array = y_pred_array[:min_length]
         
-        mae = float(np.mean(np.abs(y_test_array - y_pred_array)))
-        rmse = float(np.sqrt(np.mean((y_test_array - y_pred_array) ** 2)))
-        r2 = float(1 - np.sum((y_test_array - y_pred_array) ** 2) / np.sum((y_test_array - np.mean(y_test_array)) ** 2))
-
+    min_length = min(len(y_test_array), len(y_pred_array))
+    y_test_array = y_test_array[:min_length]
+    y_pred_array = y_pred_array[:min_length]
+    
+    mae = float(np.mean(np.abs(y_test_array - y_pred_array)))
+    rmse = float(np.sqrt(np.mean((y_test_array - y_pred_array) ** 2)))
+    r2 = float(1 - np.sum((y_test_array - y_pred_array) ** 2) / np.sum((y_test_array - np.mean(y_test_array)) ** 2))
+    
+    print(f"Ensemble Metrics - MAE: {mae:.2f}, RMSE: {rmse:.2f}, R2: {r2:.4f}")
+    
+    # Log to MLflow
+    with mlflow.start_run(run_name=f"Ensemble_{TARGET}") as run:
         mlflow.log_metrics({"MAE": mae, "RMSE": rmse, "R2": r2})
-
-    return {"MAE": mae, "RMSE": rmse, "R2": r2, "run_id": run.info.run_id, "ensemble_model": ensemble}
+        
+        if os.environ.get('AIRFLOW_CTX_DAG_ID'):
+            # Skip signature validation in Airflow
+            mlflow.pyfunc.log_model(
+                name="model", 
+                python_model=ensemble,
+                registered_model_name=model_name
+            )
+        else:
+            from mlflow.models.signature import infer_signature
+            signature = infer_signature(input_example, y_pred_array[:1])
+            mlflow.pyfunc.log_model(
+                name="model", 
+                python_model=ensemble,
+                registered_model_name=model_name,
+                signature=signature,
+                input_example=input_example
+            )
+    
+    return {"MAE": mae, "RMSE": rmse, "R2": r2, "run_id": run.info.run_id}
 
 
 def register_best_model(metrics_xgb, metrics_ensemble, TARGET, weights=None):
