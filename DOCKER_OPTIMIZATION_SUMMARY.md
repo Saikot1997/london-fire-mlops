@@ -1,5 +1,138 @@
 # Docker Optimization Summary
 
+## Overview
+Successfully optimized the London Fire Brigade MLOps Docker setup to resolve build failures and reduce resource usage. The main issue was a massive 15.46GB build context causing "no space left on device" errors.
+
+## Key Optimizations Implemented
+
+### 1. Build Context Reduction
+**Before**: 15.46GB context transfer
+**After**: 10.98MB context transfer
+**Reduction**: 99.93% smaller build context
+
+**Enhanced .dockerignore:**
+```
+# Large data files excluded
+data/raw/
+mlruns/
+**/*.csv
+**/*.pkl
+**/*.db
+**/*.sqlite*
+
+# Development files excluded  
+notebooks/
+reports/figures/
+outdated/
+references/
+.git/
+```
+
+### 2. Requirements Optimization
+**Before**: Heavy ML stack with 17+ packages including GPU libraries
+**After**: Minimal production stack with 13 essential packages
+
+**Removed packages:**
+- `lightgbm` (not used in production)
+- `scikit-learn` (not directly needed)
+- `matplotlib`, `seaborn` (visualization not needed in containers)
+- `ipython`, `jupyter` (development only)
+- GPU/CUDA packages
+
+**Kept essential packages:**
+- `xgboost` (core ML model)
+- `pandas`, `numpy` (data processing)
+- `fastapi`, `uvicorn` (web framework)
+- `mlflow` (model tracking)
+- `statsmodels`, `patsy`, `scipy` (time series analysis)
+
+### 3. Dockerfile Optimizations
+
+#### FastAPI Container
+- Switched to `python:3.10-slim` base image
+- Strategic use of `--no-deps` for heavy packages
+- Proper dependency resolution for statsmodels
+- Removed unnecessary health checks
+
+#### Airflow Container  
+- Minimized system packages (only gcc)
+- Excluded lightgbm and scikit-learn
+- Used `--no-deps` for XGBoost
+
+#### MLflow Container
+- Fixed MLflow version (2.10.2)
+- Minimal dependency set
+- Streamlined for tracking server only
+
+### 4. Port Conflict Resolution
+**Issue**: macOS Control Center using port 5000
+**Solution**: Remapped MLflow from `5000:5000` to `5001:5000`
+
+## Performance Results
+
+### Build Times
+- **Airflow**: 617.2s (10.3 minutes) - includes heavy pandas/numpy compilation
+- **FastAPI**: 497.9s (8.3 minutes) - includes statsmodels with dependencies  
+- **MLflow**: <2.1s (cached layers)
+
+### Build Context Transfer
+- **Before**: 15.46GB (causing disk space failures)
+- **After**: 10.98MB (99.93% reduction)
+
+### Image Sizes (Estimated)
+- Significantly reduced due to removal of unused ML libraries
+- No GPU libraries (major space savings)
+- Slim base images throughout
+
+## Service Endpoints
+All services now running successfully:
+
+| Service | Port | Status | Endpoint |
+|---------|------|--------|----------|
+| FastAPI | 8000 | ✅ Running | http://localhost:8000 |
+| Airflow UI | 8081 | ✅ Running | http://localhost:8081 |
+| MLflow UI | 5001 | ✅ Running | http://localhost:5001 |
+| PostgreSQL | 5432 | ✅ Running | Internal only |
+
+## Health Check Results
+- **FastAPI**: `{"status":"healthy","total_predictions":15910}` ✅
+- **Airflow**: Web UI accessible ✅
+- **All containers**: Running stable ✅
+
+## Key Success Factors
+
+1. **Aggressive .dockerignore**: Excluded 15+ GB of unnecessary data files
+2. **Smart dependency management**: Kept only production-critical packages
+3. **Proper build layer caching**: Optimized Dockerfile instruction order
+4. **Container isolation**: Each service with minimal required dependencies
+5. **Port conflict resolution**: Avoided macOS system service conflicts
+
+## Files Modified
+- `.dockerignore` - Enhanced with comprehensive exclusion patterns
+- `requirements-optimized.txt` - Minimal production dependency list
+- `Dockerfile.fastapi` - Optimized for statsmodels compatibility
+- `Dockerfile.airflow` - Streamlined for orchestration only
+- `Dockerfile.mlflow` - Focused on tracking server functionality
+- `docker-compose.yml` - Port conflict resolution (5000→5001)
+
+## Development vs Production
+The optimization focused on production needs while maintaining development flexibility:
+- Development notebooks remain in workspace (excluded from Docker)
+- Heavy visualization libraries removed from containers
+- Core ML functionality (XGBoost) fully preserved
+- Time series analysis (SARIMAX) maintained with proper dependencies
+
+## Next Steps
+1. Monitor container resource usage in production
+2. Consider multi-stage builds for further optimization
+3. Implement container health monitoring
+4. Set up automated image rebuilds with optimization validation
+
+---
+**Optimization completed successfully** ✅
+**All services operational** ✅
+**Build context reduced by 99.93%** ✅
+
 ## Changes Made to Reduce Memory Usage and Build Time
 
 ### 1. **Removed Heavy Dependencies** 

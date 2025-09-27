@@ -115,3 +115,4 @@ data/raw/*:Zone.Identifier
 # MLflow artifacts
 mlruns/
 mlflow.db/
+DOCKER_OPTIMIZATION_SUMMARY/
