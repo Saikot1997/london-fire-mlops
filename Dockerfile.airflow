@@ -1,0 +1,25 @@
+# Use official Apache Airflow image
+FROM apache/airflow:2.7.0-python3.10
+
+# Switch to root to install system packages
+USER root
+RUN apt-get update && apt-get install -y build-essential && rm -rf /var/lib/apt/lists/*
+
+# Switch back to airflow user
+USER airflow
+
+# Install Python packages
+RUN pip install --no-deps scikit-learn pandas numpy mlflow xgboost lightgbm
+
+# Copy project files
+COPY --chown=airflow:airflow src/ /opt/airflow/src/
+COPY --chown=airflow:airflow airflow/dags/ /opt/airflow/dags/
+COPY --chown=airflow:airflow models/ /opt/airflow/models/
+COPY --chown=airflow:airflow data/processed/ /opt/airflow/data/processed/
+COPY --chown=airflow:airflow data/misc/ /opt/airflow/data/misc/
+
+# Set environment variables
+ENV PYTHONPATH=/opt/airflow/src:/opt/airflow
+ENV PROJECT_ROOT=/opt/airflow
+ENV AIRFLOW__CORE__LOAD_EXAMPLES=False
+ENV AIRFLOW__CORE__DAGS_FOLDER=/opt/airflow/dags

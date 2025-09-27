@@ -95,3 +95,23 @@ models/ensemble/
 
 mlruns/
 outdated/
+
+# Virtual environments
+venv_fire/
+env/
+.env/
+.venv/
+
+# Raw data files (keep structure, not content)
+data/raw/*.csv
+data/raw/*.xlsx
+data/raw/*:Zone.Identifier
+
+# Large model files
+*.pkl
+*.txt
+*.db
+
+# MLflow artifacts
+mlruns/
+mlflow.db/
