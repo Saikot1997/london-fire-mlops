@@ -1,0 +1,48 @@
+# Docker ignore file for LFB ML Pipeline
+# Ignore unnecessary files to keep container builds fast
+
+# Virtual environment
+venv_fire/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Large data files that should be mounted as volumes
+data/raw/*.csv
+data/logs/
+*.db
+
+# Development files
+.git/
+.gitignore
+.vscode/
+.idea/
+*.log
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Jupyter notebooks (development only)
+notebooks/*.ipynb
+.ipynb_checkpoints/
+
+# MLflow runs (will be in volumes)
+mlruns/
+mlflow.db
+
+# Airflow generated files
+airflow/logs/
+airflow/airflow.db
+airflow/*.pid
+
+# Documentation
+*.md
+LICENSE
