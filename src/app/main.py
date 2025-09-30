@@ -23,7 +23,7 @@ app = FastAPI(title="Fire Brigade Response Time Predictor")
 
 
 class TrainingRequest(BaseModel):
-    start_year: int = 2021
+    start_year: int = 2023
     target: str = "AttendanceTimeSeconds"
 
 

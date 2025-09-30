@@ -21,7 +21,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 from src.misc.helper_functions import prepare_time_series_data
 
 # Configuration
-START_YEAR = 2021
+START_YEAR = 2023
 TARGET = 'AttendanceTimeSeconds'
 PROCESSED_DATA_PATH = "data/processed/"
 SARIMAX_MODEL_NAME = "sarimax_model_e1.pkl"
