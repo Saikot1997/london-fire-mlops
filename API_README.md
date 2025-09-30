@@ -14,18 +14,14 @@ http://localhost:8000
 
 ## Setup and Running
 
-### Prerequisites
-- Python 3.11 with conda environment `lfb-env`
-- All dependencies from `requirements.txt` installed
-- MLflow models trained and registered
-- PROJECT_ROOT environment variable set
-
-### Starting the Server
+### Docker (Recommended)
 ```bash
-# Activate conda environment
-conda activate lfb-env
+docker compose up -d
+```
 
-# Start server from project root
+### Native Development
+```bash
+conda activate lfb-env
 uvicorn src.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
