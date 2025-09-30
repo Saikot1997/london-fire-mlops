@@ -77,7 +77,7 @@ target/
 
 # exclude data from source control by default
 data/raw/
-data/processed/
+# data/processed/
 models/sarimax_model_e1* 
 models/ensemble/sarimax_model_*
 
