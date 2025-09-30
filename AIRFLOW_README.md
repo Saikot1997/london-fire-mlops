@@ -35,19 +35,19 @@ check_data_updates → prepare_data → run_training_pipeline → run_prediction
 
 ## Setup
 
-### 1. Environment Setup
+### Docker (Recommended)
 ```bash
-# Activate the conda environment first
-conda activate lfb-env
-
-# Install Airflow with recommended extras (if not already installed)
-pip install "apache-airflow[celery,redis,postgres,mysql,ssh]==2.8.0" --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.8.0/constraints-3.11.txt"
-
-# Set PROJECT_ROOT in your .env file
-echo "PROJECT_ROOT=$(pwd)" > .env
+docker compose up -d
+# Access: http://localhost:8081 (admin/admin)
 ```
 
-### 2. Airflow Configuration
+### Native Development
+```bash
+conda activate lfb-env
+export AIRFLOW_HOME=$(pwd)/airflow
+airflow standalone
+# Access: http://localhost:8080
+```
 ```bash
 # Create airflow directory structure
 mkdir -p airflow/dags airflow/logs

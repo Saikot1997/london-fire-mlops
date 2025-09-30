@@ -3,6 +3,35 @@
 
 An MLOps project for predicting London Fire Brigade response times using machine learning with automated pipelines, model tracking, and API deployment.
 
+## Quick Start with Docker
+
+### Prerequisites
+- Docker and Docker Compose installed
+- 2GB+ available disk space
+
+### Run Everything (3 commands)
+```bash
+# 1. Clone and navigate
+git clone <repository-url>
+cd jul25_bmlops_london_fire
+
+# 2. Build and start all services
+docker compose up --build -d
+
+# 3. Verify services are running
+docker compose ps
+```
+
+### Access Services
+- FastAPI: http://localhost:8000
+- Airflow UI: http://localhost:8081 (admin/admin)
+- MLflow UI: http://localhost:5001
+
+### Stop Services
+```bash
+docker compose down
+```
+
 ## Project Overview
 
 This project predicts fire brigade response times (AttendanceTimeSeconds and TravelTimeSeconds) using:
@@ -28,47 +57,31 @@ Data Sources → Airflow Pipeline → MLflow Registry → FastAPI → Database
 
 ## API Endpoints
 
-### Training Endpoints
+- `GET /` - Basic API info
 - `POST /train/attendance` - Train AttendanceTimeSeconds model
 - `POST /train/travel` - Train TravelTimeSeconds model
+- `POST /predict` - Unified prediction endpoint
+- `GET /predictions` - Retrieve recent predictions
+- `GET /metrics` - Model performance metrics
+- `GET /health` - System health status
+- `GET /models/info` - Current model information
 
-### Prediction Endpoints
-- `POST /predict` - Unified prediction endpoint (supports both targets, optional database storage)
-- `GET /predictions` - Retrieve recent predictions with analysis
-- `GET /metrics` - Comprehensive metrics and model performance summary
-- `GET /health` - System health and database connectivity status
-- `GET /models/info` - Current model information and availability
+## Development Setup (Native)
 
-## Quick Start
-
-### 1. Setup Environment
 ```bash
-# Clone repository
-git clone <repository-url>
-cd jul25_bmlops_london_fire
-
-# Create and activate conda environment
+# Create conda environment
 conda create -n lfb-env python=3.11
 conda activate lfb-env
-
-# Install dependencies
 pip install -r requirements.txt
 
 # Set environment variables
 echo "PROJECT_ROOT=$(pwd)" > .env
+
+# Start services manually
+uvicorn src.app.main:app --port 8000  # FastAPI
+airflow standalone                    # Airflow
+mlflow ui --port 5001                # MLflow
 ```
-
-### 2. Setup Airflow Pipeline
-```bash
-# Configure Airflow
-export AIRFLOW_HOME=$(pwd)/airflow
-airflow db migrate
-
-# Start Airflow (development mode)
-airflow standalone
-```
-
-Access Airflow UI at: http://localhost:8080
 
 ### 3. Run FastAPI Server
 ```bash
@@ -197,6 +210,6 @@ Available from:
 
 - **[Airflow Pipeline Guide](AIRFLOW_README.md)** - Detailed pipeline setup and monitoring
 - **API Documentation** - Available at `/docs` when running FastAPI server
-- **Model Documentation** - See MLflow experiments at `http://localhost:5000`
+- **Model Documentation** - See MLflow experiments at `http://localhost:5001`
 
 <p><small>Project based on the <a target="_blank" href="https://drivendata.github.io/cookiecutter-data-science/">cookiecutter data science project template</a>. #cookiecutterdatascience</small></p>
