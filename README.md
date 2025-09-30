@@ -3,6 +3,35 @@
 
 An MLOps project for predicting London Fire Brigade response times using machine learning with automated pipelines, model tracking, and API deployment.
 
+## Quick Start with Docker
+
+### Prerequisites
+- Docker and Docker Compose installed
+- 2GB+ available disk space
+
+### Run Everything (3 commands)
+```bash
+# 1. Clone and navigate
+git clone <repository-url>
+cd jul25_bmlops_london_fire
+
+# 2. Build and start all services
+docker compose up --build -d
+
+# 3. Verify services are running
+docker compose ps
+```
+
+### Access Services
+- FastAPI: http://localhost:8000
+- Airflow UI: http://localhost:8081 (admin/admin)
+- MLflow UI: http://localhost:5001
+
+### Stop Services
+```bash
+docker compose down
+```
+
 ## Project Overview
 
 This project predicts fire brigade response times (AttendanceTimeSeconds and TravelTimeSeconds) using:
